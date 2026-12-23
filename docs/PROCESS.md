@@ -1,0 +1,116 @@
+# How this was made
+
+The steps, the choices and the mistakes, so the next app is quicker.
+
+## 1. Starscii
+
+**Brief:** rebuild a photo from the neobrutalism.dev stars, with motion, scratch audio and shareable output.
+
+1. Cloned the library, took the 40 SVG paths and drew them on one sheet. They ran from thin spikes to solid blobs. That is what an ASCII ramp needs, so stars sorted by ink became the core idea.
+2. Turned every star and letter into a signed distance field. Blending two fields gives a true shape morph, which is how letters become stars.
+3. Drew thousands of stars in one WebGL 2 instanced call. Motion and touch physics run in plain JavaScript.
+4. Made every motion repeat exactly over five seconds. At 96 beats a minute that is eight beats, so picture and beat loop together.
+5. Made scratching from two copies of each sound, one reversed, with playback speed tied to the hand.
+6. Drew the default memes from scratch, because famous photo memes belong to other people.
+
+**Mistake:** light colours looked muddy, because thin stars were mostly outline. Fix: vivid colours earn a heavier star.
+
+## 2. The app becomes its own URL
+
+A `data:` URL can hold a whole page, but base64 adds a third to the size, so compression matters.
+
+The trick is one file with two parts:
+
+```
+<script>loader</script><!--  then raw DEFLATE bytes
+```
+
+The loader fetches `location`, which is the page's own URL, skips itself, inflates the rest and writes the result into the page. Compressed bytes are encoded to base64 once, not twice.
+
+## 3. Fitting one QR code
+
+The largest QR code holds 2,953 bytes. Starscii was rewritten small, then trimmed:
+
+- 6 of the 40 stars, with coordinates rounded
+- one letter per name, `with (Math)`, and element ids used as globals
+- repeated phrases kept identical, because DEFLATE stores a repeat almost for free
+
+**Mistake:** rounding turned `72.545.102` into `730`. SVG paths can run numbers together, so a rounded number may need a space before it.
+
+**Mistake:** one QR reader failed and it looked as if the code was broken. A second reader read it perfectly. Test with more than one.
+
+## 4. The packer
+
+`lib/pack.js` has its own DEFLATE encoder. It finds every useful match, works out the cheapest path through them, re-prices the symbols from that result and repeats. It beats zlib level 9 on every app here, and the same file runs in Node and in the builder, so both give the same URL.
+
+## 5. Falling blocks, pong and the test bench
+
+- **Pong:** two copies of a static URL share nothing except the URL, so the URL became the meeting point. Hash it, use the hash as a room name, let a relay introduce the players, then connect directly.
+- **Test bench:** a `data:` page has no secure origin, so browsers hide most sensors. The bench says Locked instead of pretending a sensor is missing, and the same file works fully on https.
+
+**Mistake:** when a player closed the tab, the other still saw "Live". Fix: four silent seconds count as gone, and the game looks for a player again.
+
+**Found out:** Chrome blocks a `data:` page from reaching a relay on the local network.
+
+## 6. The builder
+
+One static page. `build.mjs` places the libraries and every app inside it, so it also works from a double-click with no network. Previews run in a sandboxed frame with its own origin, close to how a real `data:` page behaves.
+
+## 7. The biometric lock and the new layout
+
+- **Problem:** a `data:` page cannot use passkeys. **Answer:** outbound auth. The URL carries the encrypted app to an https page, and that page does the check.
+- A prompt that only hides the app would be decoration, since anyone could read the source. So the passkey's PRF output is what decrypts the app: no check, no key.
+- One random key encrypts the app, and each way in (passkey, phrase) wraps that key. Disk encryption works the same way.
+- The unlocked app runs in a frame with an empty origin, so it cannot reach the unlock page or its passkeys.
+- The builder became one screen: library, code, preview, and one bar with the size and the actions. Less common jobs moved into dialogs. Unsaved edits are now kept when you switch apps.
+
+**Mistake:** two inlined libraries used the same helper names, and the page died on load. `build.mjs` joins files into one scope, so top-level names must be unique.
+
+**Test trap:** Chromium's simulated fingerprint reader stays locked after a failed check. Test the failure last.
+
+## 8. The installed app
+
+- One manifest, four icons and one offline worker. No framework.
+- The worker's version is a hash of every file it keeps, so any change makes a new version and nobody has to remember to bump a number.
+- Updates wait for a press. A page that reloads itself could interrupt someone's work.
+- Built-in apps get a **Full page** button once hosted. That runs them on the real https address, where the test bench can reach the sensors.
+
+## 9. The PIN lock
+
+- **Problem:** WebCrypto is switched off on a `data:` page. **Answer:** the locked URL carries a small JavaScript scrypt, ChaCha20 and HMAC.
+- scrypt is slow and needs 128 MB for each guess. That is a second or so for the owner, and a real cost for someone trying millions.
+- The encrypted bytes sit after the compressed page as plain binary, so they are encoded to base64 once.
+- Every algorithm was compared with Node's own before it went near a page.
+- The lock page keeps its names inside a block. `document.write` keeps old top-level names alive, and they would clash with the app's.
+
+## What was tested
+
+- `npm test`: compression against Node's own zlib, every app packed and unpacked, QR limits, the relay
+- QR codes of 19 different sizes, read back with OpenCV
+- In desktop Chromium 159: every packed app opened, both pong versions played live between two separate browsers, including leaving and rejoining
+
+The installed app was tested in Chromium on localhost: no install errors, every page opened with the server switched off, and an update arrived and was applied by hand.
+
+The PIN lock was tested in Chromium from real `data:` URLs: right PIN, wrong PIN, a cut-short URL, and live pong through a locked URL.
+
+The fingerprint lock was tested in Chromium on localhost with a simulated fingerprint reader: right finger, wrong finger, another device, a device without PRF, right phrase, wrong phrase, and reuse of one passkey.
+
+For the live test, players met through `tools/relay.mjs` on one computer, with Chrome's local network check switched off.
+
+## Not tested yet
+
+- Pong through the public PeerJS server, or between two different networks
+- Real phones and phone cameras, Safari and Firefox
+- Installing on a real phone, or from a hosted https page
+- The PIN lock on phones, in Safari and in Firefox
+- The lock with a real fingerprint reader, and on a hosted https page
+- The test bench on https with real sensors
+
+## Recipe for the next app
+
+1. Start from `apps/blank.html`. Keep everything in one file.
+2. Get it working, and only then make it small.
+3. Watch the size bar in the builder. For a QR code, stay under 2,953 characters including any `#room`.
+4. Use short element ids as globals, and wrap scripts in `{ }` so names don't collide.
+5. Don't rely on localStorage, the clipboard, the camera or sensors in a `data:` page.
+6. Paste the finished URL into a real address bar. A preview is not proof.

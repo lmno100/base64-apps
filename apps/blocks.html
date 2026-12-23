@@ -1,0 +1,37 @@
+<!DOCTYPE html><title>Falling blocks</title><meta name=viewport content="width=device-width">
+<style>body{margin:0;background:#3d5afe;color:#fff;font:700 18px system-ui;text-align:center;user-select:none;-webkit-user-select:none}canvas{height:min(76vh,150vw);margin:12px 0;border:3px solid #000;box-shadow:8px 8px #000;touch-action:none}button{font:inherit;min-width:56px;min-height:48px;margin:3px;border:2px solid;background:#fff;box-shadow:3px 3px #000}</style>
+<canvas id=c width=420 height=600></canvas><br>
+<button id=l>◀</button><button id=o>↻</button><button id=r>▶</button><button id=d>▼</button><button id=s>Drop</button><button id=p>Pause</button>
+<script>
+{
+let x=c.getContext('2d'),B,P,N,X,Y,score,lines,over,stop=0,t0=0,held,
+C=' #ffcf24 #3ddc97 #ff5a36 #ff6bb0 #6be3ff #b28dff #ff9d2e'.split(' '),
+S=['1111','22,22','033,33','44,044','5,555','006,666','07,777,'].map(s=>s.split(',').map(r=>[...r].map(Number))),
+bag=[],
+next=()=>{if(!bag.length)bag=S.slice().sort(()=>Math.random()-.5);return bag.pop().filter(r=>r.length)},
+hit=(p,a,b)=>p.some((r,j)=>r.some((v,i)=>v&&(a+i<0||a+i>9||b+j>19||(b+j>=0&&B[b+j][a+i])))),
+spawn=()=>{P=N;N=next();X=4-(P[0].length>3);Y=0;if(hit(P,X,Y))over=1},
+start=()=>{B=[...Array(20)].map(()=>Array(10).fill(0));score=lines=over=0;N=next();spawn()},
+move=a=>{if(!stop&&!over&&!hit(P,X+a,Y))X+=a},
+turn=()=>{if(over)return start();let w=Math.max(...P.map(r=>r.length)),q=[...Array(w)].map((_,i)=>P.map(r=>r[i]||0).reverse());for(let k of[0,1,-1,2,-2])if(!hit(q,X+k,Y)){P=q;X+=k;break}},
+down=()=>{if(over||stop)return 0;if(!hit(P,X,Y+1)){Y++;return 1}
+ P.map((r,j)=>r.map((v,i)=>{if(v)B[Y+j][X+i]=v}));let k=B.filter(r=>r.some(v=>!v)),n=20-k.length;while(k.length<20)k.unshift(Array(10).fill(0));B=k;lines+=n;score+=[0,100,300,500,800][n]*(1+(lines/10|0));spawn();return 0},
+drop=()=>{if(over)return start();while(down())score+=2},
+box=(i,j,v,g)=>{x.lineWidth=3;x.strokeStyle=g?'#777':'#000';if(!g){x.fillStyle=C[v];x.fillRect(i*30,j*30,30,30);x.fillStyle='#fff8';x.fillRect(i*30+6,j*30+6,8,5)}x.strokeRect(i*30+1.5,j*30+1.5,27,27)},
+put=(p,a,b,g)=>p.map((r,j)=>r.map((v,i)=>v&&box(a+i,b+j,v,g))),
+txt=(s,a,b,z)=>{x.fillStyle=over||stop&&a<300?'#fff':'#000';x.font='900 '+z+'px system-ui';x.fillText(s,a,b)},
+loop=t=>{requestAnimationFrame(loop);if(t-t0>Math.max(70,700-(lines/10|0)*70)){t0=t;down()}
+ x.fillStyle='#14142b';x.fillRect(0,0,300,600);x.fillStyle='#ffcf24';x.fillRect(300,0,120,600);x.fillStyle='#000';x.fillRect(300,0,3,600);
+ B.map((r,j)=>r.map((v,i)=>v&&box(i,j,v)));let g=Y;while(!hit(P,X,g+1))g++;put(P,X,g,1);put(P,X,Y);
+ x.save();x.scale(.8,.8);put(N,13.2,2);x.restore();x.fillStyle='#000';x.font='700 16px system-ui';[['Next',30],['Score',180],['Lines',260],['Level',340]].map(a=>x.fillText(a[0],314,a[1]));x.font='900 24px system-ui';[[score,207],[lines,287],[1+(lines/10|0),367]].map(a=>x.fillText(a[0],314,a[1]));
+ if(over||stop){x.fillStyle='#000b';x.fillRect(0,230,300,120);txt(over?'Game over':'Paused',over?62:95,285,32);over&&txt('Turn or drop to restart',52,320,17)}},
+hold=(b,f)=>{b.onpointerdown=e=>{f();held=setTimeout(()=>held=setInterval(f,60),220)};b.onpointerup=b.onpointerleave=()=>{clearTimeout(held);clearInterval(held)}},
+sx,sy,moved;
+hold(l,()=>move(-1));hold(r,()=>move(1));hold(d,down);o.onclick=turn;s.onclick=drop;p.onclick=()=>stop=!stop;
+onkeydown=e=>{let f={ArrowLeft:()=>move(-1),ArrowRight:()=>move(1),ArrowDown:down,ArrowUp:turn,' ':drop,p:()=>stop=!stop}[e.key];if(f){e.preventDefault();document.activeElement.blur();f()}};
+c.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;moved=0;c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(!e.buttons)return;let u=c.clientHeight/20,a=e.clientX-sx,b=e.clientY-sy;if(Math.abs(a)>u){move(Math.sign(a));sx+=Math.sign(a)*u;moved=1}if(b>u){down();sy+=u;moved=1}};
+c.onpointerup=()=>{if(!moved)turn()};
+start();requestAnimationFrame(loop)
+}
+</script>

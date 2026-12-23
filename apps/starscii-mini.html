@@ -1,0 +1,18 @@
+<title>Starscii</title><meta name=viewport content=width=device-width><style>body{background:#fc2;text-align:center}canvas{width:min(92vw,78vh);border:3px solid;box-shadow:8px 8px;touch-action:none}button{font:700 16px arial;padding:12px;margin:12px 4px;background:#fff}</style><canvas id=c width=720 height=720></canvas><br><button id=u>Photo</button><button id=k>Face</button><button id=m>Motion</button><button id=r>Record</button><input type=file id=f hidden><script>
+with(Math){N=40;x=c.getContext('2d');d=c.cloneNode();d.width=d.height=N;g=d.getContext('2d');L=[];A=K=J=h=v=p=on=D=l=0;X=Y=-999;
+T=["m100 5 7 88L195 100l-88 7L100 195l-7-88L5 100l88-7z","m100 5 26 69L195 100l-69 26L100 195l-26-69L5 100l69-26z","m100 5 18 64L182 52 136 100l46 48-64-16L100 195l-18-64L18 148 64 100 18 52 82 69z","M159 195 100 150 41 195l22-73L5 78l73-0L100 5l22 72 73 0-59 45z","m100 5 82 48v95L100 195l-82-48v-95z","m100 5 67 28L195 100l-28 67L100 195l-67-28L5 100l28-67z"].map(p=>new Path2D(p));
+R=()=>{i=g.getImageData(0,0,N,N).data;for(j=0;j<1600;j++){[a,b,e]=i.slice(j*4);o=L[j]||={x:0,y:0};o.f=`rgb(${a},${b},${e})`;o.n=T[max(.99-(a+b+e)/800,(max(a,b,e)-min(a,b,e))/400)*T.length|0];o.t=1}};
+F=()=>{g.fillStyle=['#35f','#f53','#3d9'][K];g.fillRect(0,0,N,N);g.fillStyle='#fd3';g.beginPath();g.arc(20,20,17,0,7);g.fill();g.fillStyle='#000';if(K==1)g.fillRect(3,13,34,3);g.fillRect(10,11,7,8);g.fillRect(23,11,7,8);g.lineWidth=2.5;g.beginPath();K>1?g.rect(13,29,14,.1):g.arc(20,20,11,.3,2.8-K);g.stroke();R()};
+Q=t=>{requestAnimationFrame(Q);t/=1e3;s=min(.05,t-l);l=t;v=on?v*.6+p*.4/s:1;p=0;h+=v*s/5;
+if(A){a=abs(v);G.gain.value=on&&a>.1?.6:0;V.map((s,i)=>{s.playbackRate.value=min(5,a);W[i].gain.value=i?v<0:v>0})}
+x.setTransform(1,0,0,1,0,0);x.fillStyle='#fed';x.fillRect(0,0,720,720);x.lineWidth=9;
+L.map((o,j)=>{a=j%N*18-351;b=(j/N|0)*18-351;q=hypot(a,b)/720;w=o.t*3;z=1+o.t;o.t*=.95;e=a+360+o.x-X;i=b+360+o.y-Y;y=hypot(e,i)/(on?170:90);if(y<1){o.x+=e*(1-y)/4;o.y+=i*(1-y)/4;o.t=.3-y/3}o.x*=.93;o.y*=.93;
+if(!J)z+=exp(-5*(((h*8-q*2)%1+1)%1))/2;y=J==1?sin(h*6.283)*3*exp(-q*q*9):0;w+=y;C=cos(w)*z/9;S=sin(w)*z/9;e=J>1?max(0,sin(h*12.57))**3*300:0;
+x.setTransform(C,S,-S,C,360+a*cos(y)-b*sin(y)+o.x+sin(j*j)*e,360+a*sin(y)+b*cos(y)+o.y+cos(j*j*3)*e);x.translate(-100,-100);x.fillStyle=o.f;x.fill(o.n);x.stroke(o.n)})};
+c.onpointermove=e=>{b=720/c.clientWidth;a=e.offsetX*b;p+=(a-X)/300;X=a;Y=e.offsetY*b};
+H=()=>{if(A)return;A=new AudioContext;n=24e3;G=A.createGain();G.connect(A.destination);a=[];for(i=0;i<n;i++)for(a[i]=0,j=1;j<16;j++)a[i]+=sin(6.283*165*j*i/n)*exp(-(((j-5)/1.4)**2))*sin(i/7640)/2;W=[];V=[0,1].map(i=>{b=A.createBuffer(1,n,n);b.getChannelData(0).set(i?a.reverse():a);s=A.createBufferSource();s.buffer=b;s.loop=1;W[i]=A.createGain();s.connect(W[i]).connect(G);s.start();return s})};
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);c.onpointermove(e);H();on=1;p=v=0};c.onpointerup=e=>{on=0;X=-999};
+k.onclick=e=>{K=++K%3;F()};m.onclick=e=>J=++J%3;u.onclick=e=>f.click();
+f.onchange=async e=>{i=await createImageBitmap(f.files[0]);a=i.width;b=i.height;s=min(a,b);g.drawImage(i,(a-s)/2,(b-s)/3,s,s,0,0,N,N);R()};
+r.onclick=e=>{H();let q=c.captureStream(),o=A.createMediaStreamDestination();G.connect(o);q.addTrack(o.stream.getTracks()[0]);q=new MediaRecorder(q);q.ondataavailable=e=>{a=document.createElement('a');a.href=URL.createObjectURL(e.data);a.download='star.'+(/mp4/.test(q.mimeType)?'mp4':'webm');a.click();r.textContent='Record'};q.start();r.textContent='5 seconds';setTimeout(e=>q.stop(),5e3)};
+F();Q(0)}</script>

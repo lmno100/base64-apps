@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starscii</title>
+<meta name="claude:search" content="Starscii turns a photo, a typed emoticon or a drawn meme face into a picture made of neobrutalist stars, the way ASCII art builds pictures from characters. People smear the stars with a cursor or swipe, scratch a star-shaped record for sound, morph through eras of text art and save a five second video, GIF or PNG. Bright yellow, blue and pink, thick black outlines. Also: ASCII art generator, photo mosaic, meme maker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Dela+Gothic+One&family=Familjen+Grotesk:wght@500;700&display=swap">
+<style>
+/* One fixed palette: neobrutalism is a flat, loud, daylight look. */
+:root{color-scheme:light;--sun:#ffcf24;--blue:#3d5afe;--pink:#ff6bb0;--mint:#3ddc97;--paper:#fff;--ink:#000;--sh:4px 4px 0 #000}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sun);color:var(--ink);font:500 16px/1.45 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Dela Gothic One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:32px}h3{font-size:17px;font-weight:700;margin:0 0 8px}p{margin:0}
+button,.btn{font:700 16px/1.1 "Familjen Grotesk",system-ui,sans-serif;color:#000;background:var(--paper);border:2px solid #000;border-radius:6px;padding:0 14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button[aria-pressed=true]{background:var(--blue);color:#fff}
+.pop{box-shadow:var(--sh);transition:transform .08s,box-shadow .08s}
+.pop:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}.pop:active{transform:translate(4px,4px);box-shadow:none}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+input[type=text],input[type=url]{font:500 16px "Familjen Grotesk",system-ui,sans-serif;width:100%;min-height:44px;border:2px solid #000;border-radius:6px;padding:0 12px;background:#fff;color:#000}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:32px;background:linear-gradient(#000,#000) center/100% 4px no-repeat;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;background:var(--pink);border:2px solid #000;border-radius:6px}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;background:var(--pink);border:2px solid #000;border-radius:6px}
+.wrap{max-width:1240px;margin:auto;padding-inline:16px}.row{display:flex;flex-wrap:wrap;gap:8px}[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:18px}
+.top h1{font-size:clamp(32px,5vw,48px)}.top p{flex:1 1 240px;max-width:44ch}
+.play{display:grid;grid-template-columns:minmax(0,max(440px,calc(100vh - 290px))) minmax(380px,1fr);gap:24px;align-items:start;padding-bottom:40px}
+.left{display:grid;gap:16px;width:100%}
+#stagebox{position:relative;border:3px solid #000;border-radius:8px;box-shadow:8px 8px 0 #000;overflow:hidden;background:#111;aspect-ratio:1;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#stage{display:block;width:100%;height:100%}
+#bar{position:absolute;left:0;bottom:0;height:10px;width:100%;background:var(--pink);border-top:3px solid #000;transform-origin:left;transform:scaleX(0)}
+#stagebox.over::after{content:"Drop the photo";position:absolute;inset:0;display:grid;place-items:center;background:var(--mint);font:400 32px "Dela Gothic One",sans-serif}
+.deck{display:grid;grid-template-columns:132px minmax(0,1fr);gap:8px 18px;align-items:center;background:var(--blue);border:3px solid #000;border-radius:8px;box-shadow:8px 8px 0 #000;padding:14px}
+.deck,.deck h3{color:#fff}
+#disc{width:132px;height:132px;padding:0;border:0;background:none;border-radius:50%;cursor:grab;touch-action:none}
+#disc:active{cursor:grabbing}#disc svg{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
+.go{background:var(--pink)}.go.on{background:#fff}
+.deck .row button{padding-inline:11px}.deck button[aria-pressed=true]{background:var(--sun);color:#000}
+@media(max-width:900px){.play{grid-template-columns:minmax(0,1fr)}}@media(min-width:901px){.left{position:sticky;top:12px}}form button{white-space:nowrap;flex:none}
+@media(max-width:420px){.deck{grid-template-columns:100px minmax(0,1fr)}#disc{width:100px;height:100px}}
+</style>
+<header class="wrap top">
+  <h1>Starscii</h1>
+  <p>ASCII art, with 40 stars instead of letters. Swipe the picture, scratch the record, record five seconds.</p>
+  <div class="row">
+    <label class="btn pop" for="file" id="uplabel" style="background:var(--mint)" tabindex="0" role="button">Upload a photo</label>
+    <input class="sr" type="file" id="file" accept="image/*" tabindex="-1">
+    <button class="pop" id="rand">Random face</button>
+  </div>
+</header>
+<main>
+<div class="wrap play">
+  <div class="left">
+    <div id="stagebox"><canvas id="stage" width="1080" height="1080" role="img" aria-label="Picture built from stars"></canvas><div id="bar"></div></div>
+    <section class="deck" aria-label="Record deck">
+      <button id="disc" role="slider" aria-label="Scratch the record" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></button>
+      <div>
+        <h3>Drag the record or the picture to scratch</h3>
+        <div class="row" id="records"></div>
+        <div class="row" style="margin-top:8px"><button id="beat" aria-pressed="false">Beat</button><button id="mute" aria-pressed="false">Mute</button><button id="rec" class="go pop">Record 5 seconds</button></div>
+      </div>
+    </section>
+    <div class="row"><button class="pop" id="png">Save PNG</button><button class="pop" id="gif">Save GIF loop</button><button class="pop" id="txt">Copy as text</button><button class="pop" id="keep" hidden>Save to wall</button></div>
+    <p id="msg" role="status" style="min-height:1.45em;font-weight:700"></p>
+  </div>
+
+  <style>
+  .panel{background:#fff;border:3px solid #000;border-radius:8px;box-shadow:8px 8px 0 #000}
+  .panel section{padding:14px;border-bottom:2px solid #000}.panel section:last-child{border:0}
+  #memes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  #memes button{padding:0;aspect-ratio:1;overflow:hidden}#memes canvas{width:100%;height:100%;display:block}
+  #memes button[aria-pressed=true]{outline:4px solid var(--blue);outline-offset:0}
+  #lore{margin-top:10px}#lore b{display:block;overflow-wrap:anywhere}
+  #stars{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px}
+  #stars button{padding:7px;height:44px}#stars svg{width:100%;height:100%;overflow:visible}
+  #stars button[aria-pressed=true]{background:var(--sun)}
+  .sl{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:10px}
+  .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .sw{width:44px;padding:0}.sw[aria-pressed=true]{outline:4px solid var(--blue)}
+  </style>
+  <div class="panel">
+    <section><h3>Picture</h3><div id="memes"></div>
+      <p id="lore"><b id="lname"></b><span id="ltext"></span></p>
+      <form id="typef" style="display:flex;gap:8px;margin-top:10px"><input type="text" id="typed" maxlength="24" aria-label="Type an emoticon or a word" placeholder="Type an emoticon or a word"><button>Draw it</button></form>
+      <form id="urlf" hidden style="display:flex;gap:8px;margin-top:8px"><input type="url" id="url" aria-label="Image address" placeholder="https:// image address"><button>Load</button><button type="button" id="rphoto">Random photo</button></form>
+      <div id="crop" hidden style="margin-top:8px">
+        <label class="sl">Zoom<input type="range" id="zoom" min="1" max="4" step=".01" value="1"></label>
+        <label class="sl">Left, right<input type="range" id="cx" min="0" max="1" step=".01" value=".5"></label>
+        <label class="sl">Up, down<input type="range" id="cy" min="0" max="1" step=".01" value=".35"></label>
+      </div>
+    </section>
+    <section><h3>Motion</h3><div class="row" id="motions"></div></section>
+    <section><h3>When you touch it</h3><div class="row" id="touches"></div></section>
+    <section><h3>Colour</h3><div class="row" id="pals"></div><div class="row" id="papers" style="margin-top:8px" aria-label="Background"></div></section>
+    <section><h3>Caption</h3><div class="two"><input type="text" id="cap1" maxlength="40" aria-label="Top text" placeholder="Top text"><input type="text" id="cap2" maxlength="40" aria-label="Bottom text" placeholder="Bottom text"></div></section>
+    <section><h3>Stars, lightest to heaviest</h3>
+      <p style="margin-bottom:8px">Dark areas get heavy stars and light areas get spiky ones. Pick a few to use only those.</p>
+      <div id="stars"></div>
+      <button id="all" style="margin-top:8px">Use all 40</button>
+      <label class="sl" style="margin-top:8px">Detail<input type="range" id="detail" min="20" max="96" step="2" value="54"></label>
+      <label class="sl">Star size<input type="range" id="size" min=".6" max="1.8" step=".02" value="1.2"></label>
+      <label class="sl">Outline<input type="range" id="line" min="0" max=".3" step=".01" value=".05"></label>
+    </section>
+  </div>
+</div>
+
+<style>
+.lore{background:var(--pink);border-block:3px solid #000;padding-block:36px}
+#eras{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:20px;border:3px solid #000;border-radius:8px;overflow:hidden;box-shadow:8px 8px 0 #000}
+#eras button{display:grid;align-content:start;justify-items:start;text-align:left;gap:8px;border:0;border-right:3px solid #000;border-radius:0;padding:16px;font-weight:500;line-height:1.4}
+#eras button:last-child{border-right:0}#eras strong{font:400 28px/1 "Dela Gothic One",sans-serif}#eras i{font-style:normal;font-weight:700;margin-top:4px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:900px){#eras{grid-template-columns:minmax(0,1fr)}#eras button{border-right:0;border-bottom:3px solid #000}#eras button:last-child{border-bottom:0}}
+.wall{padding-block:36px 48px}#items{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-top:20px}
+#items article{background:#fff;border:3px solid #000;border-radius:8px;box-shadow:var(--sh);padding:10px;display:grid;gap:8px}#items canvas{width:100%;display:block;border:2px solid #000;image-rendering:pixelated}
+footer{background:#000;color:#fff;padding-block:18px}footer a{color:var(--sun)}
+dialog{border:3px solid #000;border-radius:8px;box-shadow:8px 8px 0 #000;padding:18px;width:min(520px,calc(100vw - 32px));background:var(--mint);color:#000}
+dialog::backdrop{background:rgb(0 0 0/.55)}dialog video{width:100%;display:block;border:3px solid #000;border-radius:6px;margin-block:12px;background:#000}
+</style>
+<section class="lore"><div class="wrap">
+  <h2>Send this picture through time</h2>
+  <p style="max-width:62ch;margin-top:10px">People were building pictures out of type long before computers. Pick a year and every star on the stage morphs into what that year had to work with.</p>
+  <div id="eras"></div>
+</div></section>
+<section class="wrap wall" id="wall" hidden><h2>The wall</h2><p style="margin-top:10px;max-width:62ch">Saved creations stay live, and each has its own link. Everyone who can open this page can see them, faces included.</p><div id="items"></div></section>
+</main>
+<footer><div class="wrap">The 40 star shapes come from <a href="https://www.neobrutalism.dev/stars">neobrutalism.dev</a> by Samuel Breznjak, MIT licence. Photos stay in your browser unless you save them to the wall.</div></footer>
+<dialog id="done" aria-labelledby="dh"><h2 id="dh">Your five seconds</h2><video id="vid" loop playsinline controls></video><div class="row"><button class="pop go" id="svid">Save video</button><button class="pop" id="sgif">Save GIF</button><button class="pop" id="again">Record again</button><button class="pop" id="closed">Close</button></div><p id="dmsg" role="status" style="margin-top:10px;font-weight:700"></p></dialog>
+
+<script>
+{
+const PAGE_URL="https://claude.ai/artifact/UbJwsnDrJVC7HuBqcB4urE";
+// 40 star outlines from neobrutalism.dev: [path, evenodd]
+const STARS=[
+["M158.682 195 100 127.008 41.219 195l43.344-79.687L5 77.551l85.5 18.732L100 5l9.5 91.283L195 77.65l-79.661 37.663z", 0],
+["m100 5 67.175 27.825L195 100l-27.825 67.175L100 195l-67.175-27.825L5 100l27.825-67.175z", 0],
+["m100 5 3.277 63.822 16.475-61.746-10.064 63.108 28.952-56.97-22.965 59.636 40.165-49.707-34.863 53.56 49.622-40.27-45.236 45.14L182.272 52.5 128.64 87.249l61.71-16.606-59.685 22.839 63.815-3.412-63.13 9.93 63.13 9.93-63.815-3.412 59.685 22.839-61.71-16.606 53.632 34.749-56.909-29.073 45.236 45.14-49.622-40.269 34.863 53.559-40.165-49.707 22.965 59.637-28.952-56.971 10.064 63.108-16.475-61.746L100 195l-3.277-63.822-16.475 61.746 10.064-63.108-28.952 56.971 22.965-59.637-40.165 49.707 34.863-53.559L29.4 163.567l45.236-45.14-56.91 29.073 53.633-34.749-61.71 16.606 59.685-22.839L5.52 109.93 68.65 100 5.52 90.07l63.815 3.412L9.65 70.643 71.36 87.25 17.728 52.5l56.91 29.073L29.4 36.433l49.622 40.27-34.863-53.56L84.325 72.85 61.36 13.213l28.952 56.971L80.248 7.076l16.475 61.746z", 0],
+["M158.727 195 100 150.193 41.273 195l22.353-72.545L5 77.545l72.546-.101L100 5l22.455 72.444 72.545.102-58.626 44.909z", 0],
+["m100 5 82.272 47.5v95L100 195l-82.272-47.5v-95z", 0],
+["m100 5 25.659 69.341L195 100l-69.341 25.659L100 195l-25.659-69.341L5 100l69.341-25.659z", 0],
+["m100 5 6.718 88.283L195 100l-88.282 6.718L100 195l-6.718-88.282L5 100l88.283-6.718z", 0],
+["M100 5s5.088 49.035 25.527 69.473C145.965 94.912 195 100 195 100s-49.035 5.088-69.473 25.527C105.088 145.965 100 195 100 195s-5.088-49.035-25.527-69.473C54.035 105.088 5 100 5 100s49.035-5.088 69.473-25.527C94.912 54.035 100 5 100 5", 0],
+["M195 100c-87.305 4.275-90.725 7.695-95 95-4.275-87.305-7.695-90.725-95-95 87.305-4.275 90.725-7.695 95-95 4.275 87.305 7.695 90.725 95 95", 0],
+["m100 5 4.75 86.773L182.272 52.5 109.5 100l72.772 47.5-77.522-39.273L100 195l-4.75-86.773L17.728 147.5 90.5 100 17.728 52.5 95.25 91.773z", 0],
+["m100 5 18.05 63.737L182.272 52.5 136.1 100l46.172 47.5-64.222-16.236L100 195l-18.05-63.736L17.728 147.5 63.9 100 17.728 52.5 81.95 68.737z", 0],
+["m100 5 3.635 86.223 63.54-58.398-58.398 63.54L195 100l-86.223 3.635 58.398 63.54-63.54-58.398L100 195l-3.635-86.223-63.54 58.398 58.398-63.54L5 100l86.223-3.635-58.398-63.54 63.54 58.398z", 0],
+["M99.006 14.395c.126-1.193 1.862-1.193 1.988 0l7.08 66.88a1 1 0 0 0 1.532.738l56.703-36.164c1.011-.645 2.094.712 1.24 1.555l-47.875 47.233a1 1 0 0 0 .378 1.658l63.628 21.784c1.135.389.749 2.082-.442 1.939l-66.779-7.98a1 1 0 0 0-1.06 1.33l22.64 63.328c.404 1.13-1.161 1.883-1.792.863l-35.397-57.185a1 1 0 0 0-1.7 0l-35.397 57.185c-.631 1.02-2.196.267-1.792-.863l22.64-63.328a1 1 0 0 0-1.06-1.33l-66.779 7.98c-1.19.143-1.577-1.55-.442-1.939l63.628-21.784a1 1 0 0 0 .378-1.657L32.451 47.403c-.854-.842.229-2.2 1.24-1.554l56.703 36.164a1 1 0 0 0 1.532-.738z", 0],
+["m100 5 10.403 29.319 18.954-24.67.833 31.1 25.65-17.606-8.817 29.834 29.834-8.817-17.605 25.65 31.098.833-24.669 18.954L195 100l-29.319 10.403 24.669 18.954-31.098.833 17.605 25.65-29.834-8.817 8.817 29.834-25.65-17.605-.833 31.098-18.954-24.669L100 195l-10.403-29.319-18.954 24.669-.833-31.098-25.65 17.605 8.817-29.834-29.834 8.817 17.605-25.65-31.098-.833 24.669-18.954L5 100l29.319-10.403-24.67-18.954 31.1-.833-17.606-25.65 29.834 8.817-8.817-29.834 25.65 17.605.833-31.098 18.954 24.669z", 0],
+["M95.713 9.378a6 6 0 0 1 8.574 0l9.515 9.717a6 6 0 0 0 6.496 1.381l12.645-5.007a6 6 0 0 1 7.833 3.487l4.74 12.748a6 6 0 0 0 5.372 3.903l13.589.57a6 6 0 0 1 5.737 6.371l-.855 13.573a6 6 0 0 0 3.321 5.752l12.182 6.046a6 6 0 0 1 2.649 8.154l-6.301 12.053a6 6 0 0 0 .694 6.604l8.67 10.479a6 6 0 0 1-.897 8.527l-10.658 8.447a6 6 0 0 0-2.052 6.316l3.657 13.099a6 6 0 0 1-4.287 7.426l-13.173 3.381a6 6 0 0 0-4.443 4.936l-1.987 13.454a6 6 0 0 1-6.936 5.04l-13.41-2.269a6 6 0 0 0-6.066 2.701l-7.287 11.483a6 6 0 0 1-8.387 1.783l-11.327-7.527a6 6 0 0 0-6.641 0l-11.328 7.527a6 6 0 0 1-8.387-1.783l-7.287-11.483a6 6 0 0 0-6.066-2.701l-13.41 2.269a6 6 0 0 1-6.936-5.04l-1.987-13.454a6 6 0 0 0-4.443-4.936l-13.173-3.381a6 6 0 0 1-4.287-7.426l3.657-13.099a6 6 0 0 0-2.052-6.316l-10.658-8.447a6 6 0 0 1-.897-8.527l8.67-10.479a6 6 0 0 0 .694-6.604l-6.301-12.053a6 6 0 0 1 2.65-8.154l12.181-6.046a6 6 0 0 0 3.32-5.752l-.854-13.573a6 6 0 0 1 5.737-6.372l13.588-.569a6 6 0 0 0 5.373-3.903l4.74-12.748a6 6 0 0 1 7.833-3.487l12.645 5.007a6 6 0 0 0 6.496-1.38z", 0],
+["m100 5 17.211 30.766L147.5 17.728l-.477 35.25 35.249-.478-18.038 30.289L195 100l-30.766 17.211 18.038 30.289-35.249-.477.477 35.249-30.289-18.038L100 195l-17.211-30.766L52.5 182.272l.477-35.249-35.25.477 18.039-30.289L5 100l30.766-17.211L17.728 52.5l35.25.477-.478-35.25 30.289 18.039z", 0],
+["m100 5 14.542 59.893 52.633-32.068-32.068 52.633L195 100l-59.893 14.542 32.068 52.633-52.633-32.068L100 195l-14.542-59.893-52.633 32.068 32.068-52.633L5 100l59.893-14.542-32.068-52.633 52.633 32.068z", 0],
+["m100 5 3.757 72.678c.053 1.022 1.426 1.314 1.89.401l32.993-64.866-26.128 67.923c-.368.955.768 1.78 1.563 1.135l56.524-45.838-51.496 51.422c-.725.724-.023 1.94.966 1.674l70.281-18.886-67.959 26.032c-.956.366-.809 1.762.202 1.922l71.887 11.333-72.673-3.86c-1.022-.054-1.456 1.28-.597 1.838l61.062 39.592-64.819-33.085c-.912-.465-1.851.578-1.293 1.436l39.68 61.006-45.759-56.589c-.643-.797-1.926-.226-1.765.786l11.436 71.87-18.786-70.308c-.264-.989-1.668-.989-1.932 0l-18.786 70.308 11.436-71.87c.16-1.012-1.121-1.582-1.765-.786L44.16 176.857l39.68-61.006c.558-.858-.381-1.901-1.293-1.436L17.727 147.5l61.063-39.592c.859-.558.425-1.892-.598-1.838L5.52 109.93l71.887-11.333c1.011-.16 1.158-1.556.202-1.922L9.649 70.643 79.932 89.53c.989.266 1.69-.95.966-1.674L29.401 36.433 85.925 82.27c.795.645 1.93-.18 1.563-1.136L61.36 13.213 94.353 78.08c.464.913 1.837.621 1.89-.401z", 0],
+["M100 5C86.883 5 76.25 15.633 76.25 28.75v47.5h-47.5C15.633 76.25 5 86.883 5 100s10.633 23.75 23.75 23.75h47.5v47.5C76.25 184.367 86.883 195 100 195s23.75-10.633 23.75-23.75v-47.5h47.5c13.117 0 23.75-10.633 23.75-23.75s-10.633-23.75-23.75-23.75h-47.5v-47.5C123.75 15.633 113.117 5 100 5", 1],
+["M107.6 5H92.4v76.652L38.199 27.451 27.45 38.199 81.65 92.4H5v15.2h76.652L27.45 161.801l10.748 10.748L92.4 118.348V195h15.2v-76.652l54.201 54.201 10.748-10.748-54.201-54.201H195V92.4h-76.652l54.201-54.201-10.748-10.748-54.201 54.2z", 1],
+["M124.813 110.278C138.298 103.304 159.85 101.721 195 100c-35.15-1.721-56.702-3.304-70.187-10.278 4.604-14.467 18.725-30.826 42.362-56.897-26.071 23.637-42.43 37.758-56.897 42.362C103.304 61.702 101.721 40.15 100 5c-1.721 35.15-3.304 56.702-10.278 70.187-14.467-4.604-30.826-18.725-56.897-42.362 23.637 26.071 37.758 42.43 42.362 56.897C61.702 96.696 40.15 98.28 5 100c35.15 1.721 56.702 3.304 70.187 10.278-4.604 14.467-18.725 30.826-42.362 56.897 26.071-23.637 42.43-37.758 56.897-42.362C96.696 138.298 98.28 159.85 100 195c1.721-35.15 3.304-56.702 10.278-70.187 14.467 4.604 30.826 18.725 56.897 42.362-23.637-26.071-37.758-42.43-42.362-56.897", 1],
+["M158.603 100c78.169 75.604 16.906 136.867-58.603 58.603C24.396 236.867-36.867 175.604 41.397 100-36.867 24.396 24.396-36.867 100 41.397 175.604-36.867 236.867 24.396 158.603 100", 0],
+["M108.264 100c149.028 86.91 78.646 157.387-8.264 8.264C13.09 257.387-57.387 186.91 91.737 100-57.387 13.09 13.09-57.387 100 91.737 186.91-57.387 257.387 13.09 108.264 100", 0],
+["M117.577 52.5 100 5 82.423 52.5H62.5c-5.523 0-10 4.477-10 10v19.923L5 100l47.5 17.577V137.5c0 5.523 4.477 10 10 10h19.923L100 195l17.577-47.5H137.5c5.523 0 10-4.477 10-10v-19.923L195 100l-47.5-17.577V62.5c0-5.523-4.477-10-10-10z", 1],
+["M118.05 118.05c102.6 102.6-138.7 102.6-36.1 0-102.6 102.6-102.6-138.7 0-36.1-102.6-102.6 138.7-102.6 36.1 0 102.6-102.6 102.6 138.7 0 36.1", 0],
+["M87.13 123.661c-1.994 8.837-.95 17.77 0 27.557 1.995 8.837 4.94 17.769 7.884 26.607.95 3.896.95 7.887 0 10.832-.95.951-.95 1.996-1.995 2.946-1.994.95-3.894 1.996-5.888 2.946-22.605 2.946-42.36-8.837-56.131-26.607-.95-1.995-1.995-2.946-2.945-4.941-7.883-13.779-8.833-28.602-3.894-43.331 1.995-4.941 4.939-9.883 7.883-14.824 3.894-3.896 6.934-7.887 11.777-10.833 9.878-5.891 20.705-7.887 32.482-6.936-8.832-1.996-17.76-.95-27.543 0-8.833 1.995-17.76 4.941-26.593 7.887-3.894.95-7.883.95-10.828 0-.95-.95-1.994-.95-2.944-1.996-.95-1.995-1.994-3.896-2.944-5.891-2.944-22.616 8.833-42.381 26.593-56.16 1.995-.95 2.945-1.995 4.939-2.945 13.772-7.792 28.493-8.742 43.31-3.801 4.938 1.995 9.877 4.941 14.816 7.887 3.894 3.896 7.883 6.937 10.827 11.783 5.889 9.882 7.883 20.715 6.933 32.498 1.995-8.837.95-17.77 0-27.557-1.994-8.837-4.938-17.77-7.883-26.607-.949-3.896-.949-7.887 0-10.833.95-.95.95-1.995 1.995-2.945 1.994-.95 3.894-1.996 5.888-2.946 22.605-2.946 42.36 8.837 56.132 26.607.949 1.995 1.994 2.946 2.944 4.941 7.883 13.779 8.833 28.602 3.894 43.331-1.995 4.941-4.939 9.883-7.883 14.824-3.894 3.896-6.934 7.887-11.777 10.833-9.878 5.891-20.705 7.887-32.482 6.936 8.832 1.996 17.76.951 27.543 0 8.833-1.995 17.761-4.941 26.593-7.887 3.894-.95 7.883-.95 10.828 0 .949.951 1.994.951 2.944 1.996.95 1.995 1.994 3.896 2.944 5.891 2.944 22.616-8.833 42.381-26.593 56.16-1.995.95-2.945 1.995-4.939 2.945-13.772 7.887-28.588 8.838-43.309 3.896-4.939-1.995-9.878-4.941-14.817-7.887-3.894-3.896-7.883-6.937-10.827-11.783-5.889-9.977-7.883-20.81-6.933-32.593", 0],
+["M195 195c-54.245-54.245-135.755-54.245-190 0C59.245 140.755 59.245 59.245 5 5c54.245 54.245 135.755 54.245 190 0-54.245 54.245-54.245 135.755 0 190", 0],
+["M121 5C96.7 5 77 24.7 77 49v29H5c0 24.301 19.7 44 44 44h28v73c24.301 0 44-19.699 44-44v-29h74c0-24.3-19.699-44-44-44h-30z", 1],
+["M80.895 8.558 100 60.811l18.915-52.253c2.186-6.175 11.406-3.705 10.266 2.756l-9.6 54.722 42.583-35.817c5.038-4.18 11.691 2.47 7.509 7.506l-35.74 42.657 54.75-9.69c6.464-1.14 8.935 8.075 2.757 10.26l-52.279 19.095 52.279 18.906c6.178 2.185 3.707 11.401-2.757 10.261l-54.75-9.596 35.835 42.562c4.182 5.035-2.471 11.686-7.509 7.506l-42.678-35.722 9.695 54.722c1.141 6.461-8.079 8.931-10.266 2.756l-19.105-52.253-18.915 52.253c-2.186 6.175-11.406 3.705-10.266-2.756l9.6-54.722-42.583 35.817c-5.038 4.18-11.691-2.471-7.509-7.506l35.74-42.657-54.655 9.691c-6.464 1.14-8.935-8.076-2.757-10.261l52.28-19.095L8.56 81.047c-6.178-2.185-3.707-11.4 2.757-10.26l54.75 9.595L30.232 37.82c-4.182-5.035 2.471-11.686 7.51-7.506l42.677 35.722-9.79-54.722c-1.14-6.46 7.984-8.93 10.266-2.756", 0],
+["m96.165 11.506 3.795 21.14 3.701-21.14c1.708-9.86 16.415-7.964 15.561 1.99l-1.803 21.425 9.109-19.434c4.27-9.006 17.839-3.413 14.423 5.972l-7.306 20.193 13.758-16.4c6.452-7.68 18.123 1.326 12.43 9.48l-12.335 17.632 17.554-12.324c8.16-5.688 17.174 5.972 9.583 12.419l-16.415 13.84 20.211-7.3c9.393-3.412 15.086 10.239 5.977 14.41l-19.451 9.1 21.444-1.895c9.963-.854 11.861 13.745 2.088 15.547l-21.16 3.792 21.16 3.697c9.868 1.706 7.97 16.4-1.993 15.547l-21.444-1.801 19.451 9.1c9.014 4.266 3.416 17.822-5.977 14.41l-20.211-7.3 16.415 13.841c7.686 6.446-1.328 18.106-9.488 12.418l-17.649-12.323 12.335 17.537c5.693 8.153-5.978 17.159-12.43 9.575l-13.853-16.4 7.306 20.192c3.416 9.385-10.248 15.073-14.423 5.972l-9.109-19.434 1.898 21.425c.854 9.954-13.758 11.85-15.561 2.085l-3.796-21.14-3.7 21.14c-1.708 9.86-16.415 7.964-15.561-1.99l1.802-21.425-9.014 19.15c-4.27 9.005-17.838 3.412-14.422-5.973l7.306-20.192-13.853 16.4c-6.453 7.679-18.123-1.327-12.43-9.48l12.335-17.632-17.554 12.324c-8.16 5.688-17.174-5.973-9.583-12.419l16.415-13.84-20.21 7.299c-9.3 3.508-14.993-10.143-5.979-14.315l19.452-9.1-21.444 1.896c-9.963.853-11.86-13.746-2.088-15.547l21.16-3.792-21.065-3.697c-9.773-1.707-7.875-16.306 2.088-15.452l21.444 1.8-19.547-9.1c-9.014-4.266-3.415-17.822 5.978-14.41l20.21 7.3-16.414-13.84c-7.686-6.447 1.328-18.107 9.488-12.42l17.649 12.325-12.335-17.538c-5.693-8.153 5.977-17.159 12.43-9.575l13.853 16.4-7.306-20.192c-3.511-9.29 10.153-14.978 14.328-5.972L82.5 34.921l-1.897-21.33c-.854-9.954 13.853-11.85 15.561-2.085", 0],
+["M110.83 109.968c86.446 139.251-10.83 85.773-10.83-5.984 0 91.662-97.276 145.235-10.83 5.984-86.446 139.251-67.922 25.931 2.09-12.633-69.917 38.469-148.669-41.795-8.74-8.93-139.929-32.865-31.158-49.392 12.065-1.804C51.362 39.013 100-64.143 100 75.108c0-139.251 48.638-36.095 5.415 11.493 43.223-47.588 151.994-31.06 12.064 1.805 139.93-32.866 61.178 47.398-8.739 8.929 69.917 38.469 88.536 151.884 2.09 12.633", 0],
+["M100 5a9.5 9.5 0 0 0-9.5 9.5v50.045l-25.023-43.34A9.5 9.5 0 0 0 52.5 17.728a9.5 9.5 0 0 0-3.477 12.977l25.023 43.34-43.341-25.022a9.5 9.5 0 0 0-9.5 16.454L64.545 90.5H14.5A9.5 9.5 0 0 0 5 100a9.5 9.5 0 0 0 9.5 9.5h50.046l-43.341 25.023a9.5 9.5 0 0 0-3.477 12.977 9.5 9.5 0 0 0 12.977 3.477l43.34-25.023-25.022 43.341a9.5 9.5 0 0 0 3.477 12.977 9.5 9.5 0 0 0 12.977-3.477L90.5 135.454V185.5a9.5 9.5 0 0 0 9.5 9.5 9.5 9.5 0 0 0 9.5-9.5v-50.046l25.023 43.341a9.5 9.5 0 0 0 12.977 3.477 9.5 9.5 0 0 0 3.477-12.977l-25.023-43.341 43.341 25.023a9.5 9.5 0 0 0 12.977-3.477 9.5 9.5 0 0 0-3.477-12.977L135.454 109.5H185.5a9.5 9.5 0 0 0 9.5-9.5 9.5 9.5 0 0 0-9.5-9.5h-50.046l43.341-25.023a9.5 9.5 0 0 0 3.477-12.977c-2.623-4.544-8.433-6.1-12.977-3.477l-43.341 25.023 25.023-43.341a9.5 9.5 0 0 0-3.477-12.977 9.5 9.5 0 0 0-12.977 3.477L109.5 64.545V14.5A9.5 9.5 0 0 0 100 5", 1],
+["M92.874 82.969C36.151-54.164 100 16.636 100 90.762c0-74.221 63.849-144.926 7.126-7.888 56.818-137.038 51.877-41.91-.57 10.548 52.447-52.458 147.65-57.305 10.546-.57 137.104-56.735 66.319 7.128-7.886 7.128 74.205 0 144.895 63.862 7.886 7.127 137.009 56.83 41.901 51.888-10.546-.57 52.447 52.458 57.293 147.682.57 10.549 56.723 137.133-7.126 66.333-7.126-7.888 0 74.221-63.849 144.926-7.126 7.888-56.818 137.038-51.877 41.909.57-10.549-52.447 52.458-147.65 57.305-10.546.57-137.104 56.735-66.32-7.127 7.886-7.127-74.205 0-144.895-63.863-7.886-7.128-137.009-56.83-41.901-51.888 10.546.57-52.447-52.363-57.293-147.586-.57-10.453", 0],
+["M109.5 5h-19v47.24L72.422 8.596l-17.554 7.271 18.078 43.644-33.404-33.404-13.435 13.435 33.404 33.404-43.644-18.078-7.271 17.554L52.24 90.5H5v19h47.24L8.596 127.578l7.271 17.554 43.644-18.078-33.404 33.404 13.435 13.435 33.404-33.404-18.078 43.644 17.554 7.271L90.5 147.76V195h19v-47.24l18.078 43.644 17.554-7.271-18.078-43.644 33.404 33.404 13.435-13.435-33.404-33.404 43.644 18.078 7.271-17.554L147.76 109.5H195v-19h-47.24l43.644-18.078-7.271-17.554-43.644 18.078 33.404-33.404-13.435-13.435-33.404 33.404 18.078-43.644-17.554-7.271L109.5 52.24z", 1],
+["M60.575 5.095C81.665 28.37 118.24 28.37 139.235 5c-1.615 31.35 24.32 57.19 55.67 55.575-23.275 21.09-23.275 57.665.095 78.66-31.35-1.615-57.19 24.32-55.575 55.67-21.09-23.275-57.665-23.275-78.66.095 1.615-31.35-24.32-57.19-55.67-55.575C28.37 118.335 28.37 81.76 5 60.765c31.35 1.52 57.19-24.32 55.575-55.67", 0],
+["M136.96 12.6C131 10.5 125 8.5 118.954 6.9c2.843 6.65 5.686 13.3 5.686 20.9 0 9.5.948 19-2.843 28.5 0-19-8.529-37.05-20.849-51.3-6.982.174-9.982.23-17.982 1.316 12.32 12.35 18.929 28.134 20.825 45.234-9.477-17.1-21.797-32.3-39.803-39.9-5.686 2.85-10.425 5.7-16.111 8.55 15.163 7.6 29.378 18.05 36.96 33.25-14.215-12.35-32.222-19-51.175-21.85-4.739 4.75-8.53 9.5-12.32 15.2 17.058 0 34.117 5.7 47.384 16.15-18.006-6.65-37.907-5.7-55.914 0C9.022 67.7 9.022 75.3 7.126 81c6.634-2.85 13.268-5.7 20.85-5.7 9.476 0 18.953-.95 28.43 2.85-18.954 0-36.96 8.55-51.175 20.9.269 6.95.769 12.45.948 19 12.32-12.35 28.43-19.95 45.489-21.85-17.059 9.5-32.222 21.85-39.803 39.9 2.843 5.7 5.686 10.45 8.529 16.15 7.581-15.2 18.006-29.45 33.17-37.05-12.32 14.25-18.955 32.3-21.798 51.3 4.739 4.75 9.477 8.55 15.163 12.35 0-17.1 5.686-34.2 16.111-47.5-6.634 18.05-5.686 38 0 56.05 4.738 3.8 12.32 3.8 18.006 5.7-2.843-6.65-5.686-13.3-5.686-20.9 0-9.5-.948-19 2.843-28.5 0 19 8.53 37.05 20.85 51.3 6.412-.304 12.412-.805 18.953-.95-12.32-12.35-19.901-28.5-21.797-45.6 9.477 17.1 21.797 32.3 39.803 39.9 5.686-2.85 10.425-5.7 16.111-8.55-15.163-7.6-29.378-18.05-36.96-33.25 14.215 12.35 32.222 19 51.175 21.85 4.739-4.75 8.53-9.5 12.32-15.2-17.058 0-34.116-5.7-47.384-16.15 18.006 6.65 37.908 5.7 55.914 0 3.79-4.75 3.79-12.35 5.686-18.05-6.634 2.85-13.268 5.7-20.849 5.7-9.477 0-18.954.95-28.431-2.85 18.954 0 36.96-8.55 51.175-20.9-.402-6.45-.759-11.95-.947-19-12.32 12.35-28.431 19.95-45.49 21.85 17.059-9.5 32.222-21.85 39.803-39.9-2.843-5.7-5.686-10.45-8.529-16.15-7.581 15.2-18.006 29.45-33.169 37.05 12.32-14.25 18.954-32.3 21.797-51.3-5.686-3.8-9.477-8.55-15.163-12.35 0 17.1-5.686 34.2-16.111 47.5 6.634-18.05 5.686-38 0-56.05", 0],
+["M165.01 168.59c0-16.72-8.826-36.955-26.384-41.325 0 28.12-17.557 53.675-41.283 67.735 12.337-12.35 18.411-31.635 11.388-48.355-20.214 18.43-50.964 26.41-77.347 18.43 16.703 0 36.918-8.835 41.283-26.41-28.092 0-53.621-17.575-67.667-41.325 12.338 12.35 31.603 18.43 48.307 11.4C34.99 88.6 27.018 57.82 34.99 31.41c0 16.72 8.826 36.955 26.384 41.325 0-28.12 17.557-53.675 41.283-67.735C90.32 17.35 84.246 36.635 91.269 53.355c20.215-18.43 50.964-26.41 77.347-18.43-16.703 0-36.918 8.835-41.283 26.41 28.092 0 53.621 17.575 67.667 41.325-12.338-12.35-31.603-18.43-48.307-11.4 18.317 20.14 26.289 50.92 18.317 77.33", 0],
+["M179.8 49.65c-23.75-2.85-51.3 3.8-64.6 25.65 16.15-10.45 36.1-11.4 54.15-6.65 9.5 2.85 17.1 6.65 24.7 12.35.95.95.95 2.85.95 3.8-8.55-1.9-15.2-7.6-23.75-9.5-7.6-1.9-14.25-2.85-20.9-1.9-9.5 1.9-19 2.85-26.6 9.5 12.35-2.85 25.65.95 37.05 5.7 10.45 5.7 19.95 13.3 28.5 21.85 1.9 2.85 6.65 8.55 3.8 12.35-14.25-19.95-38.95-35.15-64.6-29.45 8.55.95 16.15 6.65 23.75 11.4 15.2 12.35 25.65 29.45 27.55 48.45 0 .95-.95 2.85-1.9 3.8-6.65-23.75-22.8-48.45-49.4-52.25 10.45 7.6 18.05 18.05 22.8 29.45 4.75 14.25 6.65 30.4 1.9 45.6l-1.9 1.9c.95-24.7-3.8-52.25-26.6-66.5 10.45 16.15 11.4 36.1 6.65 54.15-2.85 9.5-6.65 17.1-12.35 24.7-.95.95-2.85.95-3.8.95 1.9-8.55 7.6-15.2 9.5-23.75 1.9-7.6 2.85-14.25 1.9-20.9-1.9-9.5-2.85-19-9.5-26.6 2.85 12.35-.95 25.65-5.7 37.05-5.7 10.45-13.3 19.95-21.85 28.5-2.85 1.9-8.55 6.65-12.35 3.8 19.95-14.25 35.15-38.95 29.45-64.6-.95 8.55-6.65 16.15-11.4 23.75C82.9 167.45 65.8 177.9 46.8 179.8c-.95 0-2.85-.95-3.8-1.9 23.75-6.65 48.45-22.8 52.25-49.4-7.6 10.45-18.05 18.05-29.45 22.8-14.25 4.75-30.4 6.65-45.6 1.9l-1.9-1.9c24.7.95 52.25-3.8 66.5-26.6-16.15 10.45-36.1 11.4-54.15 6.65-9.5-2.85-17.1-6.65-24.7-12.35-.95-.95-.95-2.85-.95-3.8 8.55 1.9 15.2 7.6 23.75 9.5 7.6 1.9 14.25 2.85 20.9 1.9 9.5-1.9 19-2.85 26.6-9.5-12.35 2.85-25.65-.95-37.05-5.7-10.45-5.7-19.95-13.3-28.5-21.85C8.8 86.7 4.05 81 6.9 77.2c14.25 19.95 38.95 35.15 64.6 29.45-8.55-.95-16.15-6.65-23.75-11.4C32.55 82.9 22.1 65.8 20.2 46.8c0-.95.95-2.85 1.9-3.8 6.65 23.75 22.8 48.45 49.4 52.25-10.45-7.6-18.05-18.05-22.8-29.45-4.75-14.25-6.65-30.4-1.9-45.6l1.9-1.9c-.95 24.7 3.8 52.25 26.6 66.5-10.45-16.15-11.4-36.1-6.65-54.15 2.85-9.5 6.65-17.1 12.35-24.7C81.95 5 83.85 5 84.8 5c-1.9 8.55-7.6 15.2-9.5 23.75-1.9 7.6-2.85 14.25-1.9 20.9 1.9 9.5 2.85 19 9.5 26.6-2.85-12.35.95-25.65 5.7-37.05 5.7-10.45 13.3-19.95 21.85-28.5 2.85-1.9 8.55-6.65 12.35-3.8-19.95 14.25-35.15 38.95-29.45 64.6.95-8.55 6.65-16.15 11.4-23.75C117.1 32.55 134.2 22.1 153.2 20.2c.95 0 2.85.95 3.8 1.9-23.75 6.65-48.45 22.8-52.25 49.4 7.6-10.45 18.05-18.05 29.45-22.8 14.25-4.75 30.4-6.65 45.6-1.9.95.95 2.85 1.9 1.9 2.85z", 0],
+["M190.791 9.21c14.055 48.529-7.693 106.08-56.222 126.593-10.257 34.474 26.876 54.988 56.222 54.988-48.53 14.055-106.081-7.693-126.594-56.222-34.474-10.257-54.988 26.781-54.988 56.222-14.055-48.53 7.693-106.081 56.222-126.594C75.688 29.723 38.65 9.209 9.21 9.209c48.53-14.055 106.08 7.693 126.593 56.222 34.474 10.257 54.988-26.781 54.988-56.222", 0],
+["M90.5 5h19v78.546l68.022-39.273 9.5 16.454L119 100l68.022 39.273-9.5 16.454-68.022-39.273V195h-19v-78.546l-68.023 39.273-9.5-16.454L81 100 12.977 60.727l9.5-16.454L90.5 83.546z", 1]];
+const $=i=>document.getElementById(i),TAU=Math.PI*2,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t;
+const hash=(a,b=0)=>{let h=Math.imul(a+1,374761393)^Math.imul(b+7,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+const LOOP=5,BEATS=8; // 96 bpm: eight beats are exactly one five second loop
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const say=t=>{$('msg').textContent=t};
+const mk=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const svg=(i,fill,sw=8)=>`<svg viewBox="-6 -6 212 212" aria-hidden="true"><path d="${STARS[i][0]}" fill="${fill}" stroke="#000" stroke-width="${sw}" fill-rule="${STARS[i][1]?'evenodd':'nonzero'}"/></svg>`;
+
+// ---------- state ----------
+const S={pic:'face',seed:3,text:'',motion:calm?'still':'bounce',touch:'push',pal:'photo',paper:'#fff3d1',cap1:'',cap2:'',capAuto:true,set:null,era:'now',n:54,size:1.2,line:.05,record:'aah',zoom:1,cx:.5,cy:.35};
+
+// ---------- sprites: stars, typewriter characters and blocks as distance fields ----------
+const T=96,GLYPHS=".:-=+*ox%O&8#@",NS=STARS.length,BLOCK0=NS+GLYPHS.length,BLANK=BLOCK0+4,NSPR=BLANK+1;
+const field=new Uint8Array(T*T*NSPR),cover=[];
+function edt(g,w,h){const INF=1e20,m=Math.max(w,h),f=new Float64Array(m),v=new Int32Array(m),z=new Float64Array(m+1);
+  const run=(o,s,n)=>{for(let q=0;q<n;q++)f[q]=g[o+q*s];v[0]=0;z[0]=-INF;z[1]=INF;for(let q=1,k=0;q<n;q++){let r,s2;do{r=v[k];s2=(f[q]-f[r]+q*q-r*r)/(q-r)/2}while(s2<=z[k]&&--k>-1);k++;v[k]=q;z[k]=s2;z[k+1]=INF}for(let q=0,k=0;q<n;q++){while(z[k+1]<q)k++;g[o+q*s]=f[v[k]]+(q-v[k])**2}};
+  for(let x=0;x<w;x++)run(x,w,h);for(let y=0;y<h;y++)run(y*w,1,w)}
+{const c=mk(T),g=c.getContext('2d',{willReadFrequently:true}),out=new Float64Array(T*T),inn=new Float64Array(T*T);
+ for(let i=0;i<NSPR;i++){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,T,T);g.fillStyle='#fff';
+  if(i<NS){g.translate(T*.125,T*.125);g.scale(T*.75/200,T*.75/200);g.fill(new Path2D(STARS[i][0]),STARS[i][1]?'evenodd':'nonzero')}
+  else if(i<BLOCK0){g.font=`700 ${T*.92}px "Courier New",Courier,monospace`;g.textAlign='center';g.textBaseline='alphabetic';const ch=GLYPHS[i-NS],m=g.measureText(ch);
+    g.fillText(ch,T/2,T/2+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)}
+  else if(i<BLANK){const lv=i-BLOCK0,a=T*.125,s=T*.75;if(lv===3)g.fillRect(a,a,s,s);else for(let y=0;y<4;y++)for(let x=0;x<4;x++){const r=[.09,.14,.2][lv]*s;if(lv||(x+y)%2===0)g.fillRect(a+(x+.5)*s/4-r/2,a+(y+.5)*s/4-r/2,r,r)}}
+  const d=g.getImageData(0,0,T,T).data;let sum=0;
+  for(let p=0;p<T*T;p++){const a=d[p*4+3]/255;sum+=a;out[p]=a===1?0:a===0?1e20:Math.max(0,.5-a)**2;inn[p]=a===1?1e20:a===0?0:Math.max(0,a-.5)**2}
+  cover[i]=sum/(T*T);
+  if(sum>0){edt(out,T,T);edt(inn,T,T)}
+  for(let p=0;p<T*T;p++)field[i*T*T+p]=sum>0?clamp(127.5+(Math.sqrt(inn[p])-Math.sqrt(out[p]))*255/(T*.5),0,255):0}}
+const byInk=[...Array(NS).keys()].sort((a,b)=>cover[a]-cover[b]);
+const glyphSet=[BLANK,...[...Array(GLYPHS.length).keys()].map(i=>i+NS).sort((a,b)=>cover[a]-cover[b])],blockSet=[BLANK,BLOCK0,BLOCK0+1,BLOCK0+2,BLOCK0+3];
+
+// ---------- WebGL ----------
+const W=1080,glc=mk(W),gl=glc.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true,alpha:false}),view=$('stage'),vx=view.getContext('2d');
+const MAXN=96*96,inst=new Float32Array(MAXN*10);let uO;
+if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o},pr=gl.createProgram();
+ gl.attachShader(pr,sh(gl.VERTEX_SHADER,`#version 300 es
+layout(location=0) in vec2 q;layout(location=1) in vec4 a;layout(location=2) in vec3 b;layout(location=3) in vec3 c;
+out vec2 uv;flat out vec3 sp;flat out vec3 col;flat out float px;
+void main(){uv=q*.5+.5;sp=b;col=c;px=a.z;float s=sin(a.w),k=cos(a.w);vec2 r=vec2(q.x*k-q.y*s,q.x*s+q.y*k)*a.z*.667+a.xy;gl_Position=vec4(r.x*2.-1.,1.-r.y*2.,0,1);}`));
+ gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;precision highp sampler2DArray;uniform sampler2DArray t;uniform float O;
+in vec2 uv;flat in vec3 sp;flat in vec3 col;flat in float px;out vec4 o;
+void main(){float d=(mix(texture(t,vec3(uv,sp.x)).r,texture(t,vec3(uv,sp.y)).r,sp.z)-.5)*.5;
+float w=.5/(px*1.333*1080.)+.0001,l=min(O/px*.75,.11);float f=smoothstep(-w,w,d),e=smoothstep(-w,w,d+l);
+if(e<.004)discard;o=vec4(col*f,e);}`));
+ gl.linkProgram(pr);gl.useProgram(pr);uO=gl.getUniformLocation(pr,'O');
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,inst.byteLength,gl.DYNAMIC_DRAW);
+ [[1,4,0],[2,3,16],[3,3,28]].forEach(([l,n,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,40,o);gl.vertexAttribDivisor(l,1)});
+ gl.bindTexture(gl.TEXTURE_2D_ARRAY,gl.createTexture());gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.R8,T,T,NSPR,0,gl.RED,gl.UNSIGNED_BYTE,field);
+ for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,k,v);
+ gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.viewport(0,0,W,W)}
+else say('This browser has WebGL 2 switched off, so the stars cannot draw. Try another browser.');
+
+// ---------- pictures, all drawn here on a 512 square ----------
+const Q=512;
+const ell=(g,x,y,a,b,f,r=0)=>{g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fillStyle=f;g.fill()};
+const ln=(g,w,c,...p)=>{g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.lineWidth=w;g.strokeStyle=c;g.stroke()};
+const cv=(g,w,c,x,y,...p)=>{g.beginPath();g.moveTo(x,y);g.bezierCurveTo(...p);g.lineWidth=w;g.strokeStyle=c;g.stroke()};
+const bgf=(g,c)=>{g.fillStyle=c;g.fillRect(0,0,Q,Q);g.lineCap=g.lineJoin='round'};
+const ball=(g,a='#ffe45c',b='#ff9d2e')=>{const r=g.createRadialGradient(200,170,30,256,256,220);r.addColorStop(0,a);r.addColorStop(1,b);ell(g,256,256,205,205,r)};
+function person(g,seed){const r=i=>hash(seed,i),pick=(a,i)=>a[r(i)*a.length|0];
+ const skin=pick([['#ffd9b8','#e39a70','#a5563c'],['#f2bd8c','#c8804e','#7c4126'],['#c98a5a','#93552f','#532a17'],['#8d5a3b','#5f361f','#331a0e'],['#ffe3cf','#eeaa8c','#b5644f']],1);
+ const hair=pick(['#1c1420','#4a2413','#8f3d14','#e8b13a','#d43b7d','#3b2bb5','#d9d9e2'],2),bg=pick(['#2f6bff','#ff5fa2','#19b98a','#ff8a1f','#6b3df0'],3),shirt=pick(['#ffffff','#ffd21f','#111111','#ff4a3d','#36d6c3'],4),style=r(5)*5|0,wd=lerp(112,134,r(6)),smile=r(7);
+ bgf(g,bg);g.globalAlpha=.35;ell(g,390,110,150,150,'#fff');g.globalAlpha=1;
+ if(style===1||style===4)ell(g,256,290,wd+62,220,hair);if(style===2)ell(g,256,190,wd+78,170,hair);
+ ell(g,256,560,235,150,shirt);g.fillStyle=skin[2];g.fillRect(206,360,100,90);ell(g,256,440,58,34,skin[1]);
+ ell(g,256-wd,262,20,38,skin[1]);ell(g,256+wd,262,20,38,skin[2]);
+ const sk=g.createRadialGradient(216,205,20,262,262,215);sk.addColorStop(0,skin[0]);sk.addColorStop(.62,skin[1]);sk.addColorStop(1,skin[2]);
+ g.beginPath();g.moveTo(256-wd,230);g.bezierCurveTo(256-wd,60,256+wd,60,256+wd,230);g.bezierCurveTo(256+wd,340,310,418,256,418);g.bezierCurveTo(202,418,256-wd,340,256-wd,230);g.fillStyle=sk;g.fill();
+ g.globalAlpha=.35;ell(g,190,308,30,20,'#ff3f5c');ell(g,322,308,30,20,'#ff3f5c');g.globalAlpha=1;
+ if(r(8)<.28){g.fillStyle=hair;g.beginPath();g.moveTo(256-wd+4,270);g.bezierCurveTo(256-wd,440,256+wd,440,256+wd-4,270);g.bezierCurveTo(330,322,320,318,256,318);g.bezierCurveTo(192,318,182,322,256-wd+4,270);g.fill()}
+ // hair front
+ g.fillStyle=hair;g.beginPath();if(style===3){for(let i=0;i<9;i++){const a=Math.PI*(1+i/8);g.moveTo(256+Math.cos(a-.2)*wd,190+Math.sin(a-.2)*110);g.lineTo(256+Math.cos(a)*(wd+50),190+Math.sin(a)*172);g.lineTo(256+Math.cos(a+.2)*wd,190+Math.sin(a+.2)*110)}g.fill();g.beginPath()}
+ g.moveTo(256-wd-8,240);g.bezierCurveTo(256-wd-18,20,256+wd+18,20,256+wd+8,240);g.bezierCurveTo(256+wd-10,180,330,style===4?190:150,280,146);g.bezierCurveTo(220,style===0?120:176,256-wd+16,150,256-wd-8,240);g.fill();
+ g.globalAlpha=.4;cv(g,12,'#fff',190,92,230,66,290,66,330,88);g.globalAlpha=1;
+ const dy=(r(9)-.5)*14;for(const s of[-1,1]){const x=256+s*54;ell(g,x,246,31,20,skin[2]);ell(g,x,247,27,17,'#fff');ell(g,x+5,247,14,14,pick(['#2467ff','#2d8a4e','#5a3010'],10));ell(g,x+5,247,8,8,'#000');ell(g,x+1,241,5,5,'#fff');cv(g,13,style===6?'#222':hair==='#d9d9e2'?'#777':hair,x-34,214-s*dy,x-15,198-s*dy,x+15,198+s*dy,x+34,212+s*dy)}
+ cv(g,9,skin[2],262,250,284,310,276,322,244,316);
+ if(smile>.35){g.beginPath();g.moveTo(200,346);g.bezierCurveTo(230,360,282,360,314,342);g.bezierCurveTo(300,400,216,402,200,346);g.fillStyle='#7a1026';g.fill();g.beginPath();g.moveTo(212,352);g.bezierCurveTo(240,362,276,362,302,349);g.lineTo(294,366);g.lineTo(220,368);g.fillStyle='#fff';g.fill()}
+ else cv(g,17,'#b3213c',212,358,240,350,276,350,304,362);
+ if(r(11)<.4){for(const s of[-1,1]){g.beginPath();g.roundRect(256+s*56-42,212,84,68,18);g.lineWidth=12;g.strokeStyle='#000';g.stroke()}ln(g,12,'#000',242,240,270,240)}
+}
+const PICS=[
+ {id:'face',name:'Nobody in particular',text:'A face drawn from random numbers. Press Random face for another stranger.',draw:g=>person(g,S.seed)},
+ {id:'shrug',name:'¯\\_(ツ)_/¯',text:'The smirk is ツ, the Japanese katakana for “tsu”. It was never meant to be a face.',cap:['It works','No idea why'],draw:g=>{bgf(g,'#ff6bb0');ell(g,256,560,190,170,'#3d5afe');ln(g,44,'#3d5afe',130,440,60,360);ln(g,44,'#3d5afe',382,440,452,360);ln(g,34,'#ffd98a',60,350,40,290,100,276);ln(g,34,'#ffd98a',452,350,472,290,412,276);ell(g,256,235,150,150,'#ffe082');ell(g,275,250,125,128,'#ffd25a');ln(g,22,'#000',196,190,212,236);ln(g,22,'#000',262,180,274,228);cv(g,26,'#000',196,318,270,320,330,270,340,176)}},
+ {id:'smile',name:':-)',text:'Posted by Scott Fahlman at Carnegie Mellon on 19 September 1982, to mark which posts were jokes.',draw:g=>{bgf(g,'#3d5afe');ball(g);ell(g,190,200,24,40,'#000');ell(g,322,200,24,40,'#000');ln(g,20,'#b85a00',256,236,256,286);cv(g,28,'#000',140,300,180,410,332,410,372,300)}},
+ {id:'lenny',name:'( ͡° ͜ʖ ͡°)',text:'Loose on message boards since 2012. The nose, ʖ, is an old phonetic sign for a click consonant.',cap:['You typed it','In a work email'],draw:g=>{bgf(g,'#3ddc97');ball(g,'#fff','#ffc9a3');for(const x of[170,342]){ell(g,x,220,46,34,'#fff');g.lineWidth=10;g.strokeStyle='#000';g.stroke();ell(g,x+12,222,20,22,'#000');cv(g,22,'#000',x-62,176,x-30,118,x+30,118,x+62,164)}cv(g,18,'#000',240,244,300,240,290,300,250,296);ln(g,16,'#000',250,296,250,316);cv(g,24,'#000',160,340,200,410,320,410,366,322)}},
+ {id:'stare',name:'ಠ_ಠ',text:'The look of disapproval. Each eye is ಠ, an ordinary letter in the Kannada script of southern India.',cap:['Works on','My machine'],draw:g=>{bgf(g,'#ffcf24');ball(g,'#d5e2ff','#6d8cff');for(const x of[160,352]){ell(g,x,262,58,54,'#fff');g.lineWidth=16;g.strokeStyle='#000';g.stroke();ell(g,x,264,16,16,'#000');ln(g,26,'#000',x-66,176+(x<256?-14:14),x+66,176+(x<256?14:-14))}ln(g,26,'#000',196,392,316,392)}},
+ {id:'shades',name:'(⌐■_■)',text:'The arm of the glasses, ⌐, is a reversed “not” sign, and the lenses are plain squares.',cap:['Shipped it','On a Friday'],draw:g=>{bgf(g,'#ff5a36');ball(g);g.fillStyle='#000';g.fillRect(40,176,432,30);g.fillRect(96,200,142,86);g.fillRect(276,200,142,86);g.fillStyle='#fff';for(const x of[116,296]){g.fillRect(x,214,30,16);g.fillRect(x+30,230,30,16)}cv(g,26,'#000',190,372,240,390,300,384,344,344)}},
+ {id:'flip',name:'(╯°□°)╯︵ ┻━┻',text:'The table is made of box-drawing characters, meant for menus and borders on text screens.',cap:['One more','Tiny change'],draw:g=>{bgf(g,'#6be3ff');ell(g,150,560,150,170,'#ff4a3d');ln(g,40,'#ff4a3d',200,430,300,300);ln(g,40,'#ff4a3d',110,430,250,350);ell(g,140,270,122,126,'#ffd98a');for(const x of[104,190]){ell(g,x,244,24,26,'#fff');g.lineWidth=10;g.strokeStyle='#000';g.stroke();ell(g,x+6,244,8,8,'#000')}ln(g,14,'#000',74,196,122,214);ln(g,14,'#000',222,196,174,214);ell(g,150,328,32,30,'#8c1028');g.save();g.translate(380,150);g.rotate(-.6);g.fillStyle='#8a4b18';g.fillRect(-110,20,220,36);g.fillRect(-86,-80,26,104);g.fillRect(60,-80,26,104);g.restore();cv(g,10,'#fff',250,240,270,190,280,170,300,150);cv(g,10,'#fff',330,340,380,320,410,300,430,270)}},
+ {id:'kilroy',name:'Kilroy was here',text:'The Second World War’s most copied doodle, chalked on walls and ships by Allied troops.',cap:['','Was here'],draw:g=>{bgf(g,'#ffb3d6');ell(g,256,210,128,136,'#fff');g.lineWidth=14;g.strokeStyle='#000';g.stroke();ell(g,212,216,16,22,'#000');ell(g,300,216,16,22,'#000');g.fillStyle='#e0452b';g.fillRect(0,300,Q,212);for(let y=0;y<4;y++){ln(g,8,'#7e1b0e',0,300+y*56,Q,300+y*56);for(let x=0;x<5;x++)ln(g,8,'#7e1b0e',x*128+(y%2)*64,300+y*56,x*128+(y%2)*64,356+y*56)}ell(g,256,300,36,74,'#fff');g.lineWidth=14;g.strokeStyle='#000';g.stroke();for(const s of[-1,1])for(let i=0;i<4;i++){ell(g,256+s*(128+i*30),312,16,30,'#fff');g.lineWidth=9;g.stroke()}}},
+ {id:'cat',name:'=^.^=',text:'The internet runs on cats, and any picture improves with laser eyes.',cap:['Feed me','You have 5 seconds'],draw:g=>{bgf(g,'#1a1040');const f=g.createRadialGradient(256,230,20,256,280,190);f.addColorStop(0,'#ffc069');f.addColorStop(1,'#e2701c');for(const s of[-1,1]){g.beginPath();g.moveTo(256+s*160,250);g.lineTo(256+s*168,60);g.lineTo(256+s*40,140);g.fillStyle='#e2701c';g.fill();g.beginPath();g.moveTo(256+s*138,180);g.lineTo(256+s*146,100);g.lineTo(256+s*84,140);g.fillStyle='#ffa3c4';g.fill()}ell(g,256,290,176,158,f);for(let i=-1;i<2;i++)ln(g,16,'#a8420c',256+i*36,150,256+i*28,196);for(const s of[-1,1])ell(g,256+s*36,356,46,36,'#fff3df');ell(g,256,330,20,14,'#ff4f8b');cv(g,9,'#000',256,344,250,378,214,382,204,366);cv(g,9,'#000',256,344,262,378,298,382,308,366);for(const s of[-1,1])for(const y of[-14,8,30])ln(g,6,'#fff',256+s*90,352+y*.4,256+s*190,342+y);g.lineCap='butt';for(const x of[188,324]){ln(g,42,'#ff2436',x,262,x-256,512);ln(g,16,'#fff',x,262,x-256,512);ell(g,x,262,36,32,'#ff2436');ell(g,x,262,18,16,'#fff')}}},
+ {id:'lol',name:'LOL',text:'Words work too. Type your own below and it becomes a picture.',draw:g=>drawText(g,'LOL')}];
+function drawText(g,t){bgf(g,'#3d5afe');g.fillStyle='#ffcf24';g.textAlign='center';g.textBaseline='middle';let s=420;const F=()=>g.font=`900 ${s}px "Dela Gothic One","Arial Black",system-ui,sans-serif`;F();while(s>24&&g.measureText(t).width>470){s-=6;F()}g.lineWidth=s*.08;g.strokeStyle='#000';const y=262;g.strokeText(t,256+s*.03,y+s*.04);g.fillText(t,256,y)}
+const src=mk(Q),sg=src.getContext('2d',{willReadFrequently:true});let photo=null;
+function paint(){sg.setTransform(1,0,0,1,0,0);sg.globalAlpha=1;sg.clearRect(0,0,Q,Q);
+ if(S.pic==='photo'&&photo){const w=photo.width,h=photo.height,s=Math.min(w,h)/S.zoom;sg.fillStyle='#fff';sg.fillRect(0,0,Q,Q);sg.imageSmoothingQuality='high';sg.drawImage(photo,(w-s)*S.cx,(h-s)*S.cy,s,s,0,0,Q,Q)}
+ else if(S.pic==='text')drawText(sg,S.text||'LOL');else (PICS.find(p=>p.id===S.pic)||PICS[0]).draw(sg)}
+
+// ---------- colour ----------
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const near=l=>{l=l.map(rgb);return(r,g,b)=>{let m=9,o=l[0];for(const c of l){const d=(r-c[0])**2*.9+(g-c[1])**2*1.2+(b-c[2])**2*.8;if(d<m){m=d;o=c}}return o}};
+const ramp=l=>{l=l.map(rgb);return(r,g,b,k)=>{const x=clamp(k)*(l.length-1),i=Math.min(x|0,l.length-2),f=x-i;return[0,1,2].map(j=>lerp(l[i][j],l[i+1][j],f))}};
+const PAL={photo:['Photo',(r,g,b)=>{const y=r*.3+g*.59+b*.11;return[r,g,b].map(v=>clamp(y+(v-y)*1.2))}],pop:['Pop',near(['#ff5fa2','#ffcf24','#3d5afe','#3ddc97','#ffffff','#1a1a1a','#ff5a36'])],duo:['Duotone',ramp(['#2412a8','#ff4f9a','#ffe04a'])],mono:['Ink',()=>[.05,.05,.07]],phos:['Phosphor',ramp(['#0c8a35','#3dff78','#e2ffe8'])],ansi:['BBS 16',near(['#000000','#aa0000','#00aa00','#aa5500','#0000aa','#aa00aa','#00aaaa','#aaaaaa','#555555','#ff5555','#55ff55','#ffff55','#5555ff','#ff55ff','#55ffff','#ffffff'])]};
+const PAPERS=[['#fff3d1','Butter'],['#ffffff','White'],['#ffcf24','Yellow'],['#ff6bb0','Pink'],['#3d5afe','Blue'],['#000000','Black']];
+
+// ---------- cells ----------
+let n=0,N=0,A,B,mixT=1,mixAt=0,mixDur=.9;
+const F=()=>new Float32Array(MAXN),ox=F(),oy=F(),vX=F(),vY=F(),heat=F();
+const small=mk(96),smg=small.getContext('2d',{willReadFrequently:true});
+const blankLook=()=>({c:new Float32Array(MAXN*3),s:new Float32Array(MAXN),k:new Float32Array(MAXN),sp:new Uint8Array(MAXN)});
+function sample(k){const t=mk(k),g=t.getContext('2d',{willReadFrequently:true});let c=src,s=Q;while(s/2>=k*1.2){const d=mk(s/2);d.getContext('2d').drawImage(c,0,0,s/2,s/2);c=d;s/=2}g.imageSmoothingQuality='high';g.drawImage(c,0,0,k,k);return g.getImageData(0,0,k,k).data}
+let lumGrid;
+function build(){const L=blankLook(),d=sample(S.n),m=S.n*S.n,lum=new Float32Array(m);
+ for(let i=0;i<m;i++)lum[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)/255;
+ const so=[...lum].sort((a,b)=>a-b),lo=so[m*.02|0],hi=Math.max(so[m*.98|0],lo+.08),pc=rgb(S.paper),dark=pc[0]*.3+pc[1]*.59+pc[2]*.11<.35;
+ const set=S.era==='now'?(S.set&&S.set.length?byInk.filter(i=>S.set.includes(i)):byInk):S.era==='1994'?blockSet:glyphSet,solo=set.length<4,map=PAL[S.pal][1],stars=S.era==='now';
+ for(let i=0;i<m;i++){const l=clamp((lum[i]-lo)/(hi-lo));let k=dark?l:1-l;lum[i]=l;const mx=Math.max(d[i*4],d[i*4+1],d[i*4+2]),mn=Math.min(d[i*4],d[i*4+1],d[i*4+2]);if(stars&&!solo&&(S.pal==='photo'||S.pal==='pop'))k=Math.max(k,clamp((mx-mn)/(mx||1)*1.5)*.62); /* vivid colour earns a solid star */L.k[i]=k;L.sp[i]=set[Math.round(k*(set.length-1))];
+  L.s[i]=stars?(solo?lerp(.3,1.15,k):lerp(.72,1.06,k)):S.era==='1994'?1.12:1.3;
+  const c=map(d[i*4]/255,d[i*4+1]/255,d[i*4+2]/255,l);L.c.set(c,i*3)}
+ lumGrid=lum;return L}
+function refresh(instant){paint();const L=build(),same=S.n===n;n=S.n;N=n*n;
+ if(!A||!same||instant){A=B=L;mixT=1;ox.fill(0);oy.fill(0);vX.fill(0);vY.fill(0);if(!same)heat.fill(calm?0:.5);return}
+ // freeze whatever is on screen as the starting point of the new morph
+ if(mixT<1){const Z=blankLook();for(let i=0;i<N;i++){const t=cellMix(i);Z.sp[i]=t<.5?A.sp[i]:B.sp[i];Z.s[i]=lerp(A.s[i],B.s[i],t);Z.k[i]=lerp(A.k[i],B.k[i],t);for(let j=0;j<3;j++)Z.c[i*3+j]=lerp(A.c[i*3+j],B.c[i*3+j],t)}A=Z}else A=B;
+ B=L;mixT=0;mixAt=performance.now()/1000}
+const cellMix=i=>{if(mixT>=1)return 1;const x=i%n/n-.5,y=(i/n|0)/n-.5,d=Math.hypot(x,y)*.75;const t=clamp((mixT*1.55-d)/.95);return t*t*(3-2*t)};
+
+// ---------- motion: every function repeats exactly over p = 0..1 ----------
+const MOT={still:'Still',bounce:'Bounce',wave:'Wave',spin:'Spin',twist:'Twist',boom:'Blow up',glitch:'Glitch',rain:'Rain'};
+function layout(p){const cell=1/n,bt=p*BEATS,bf=bt-Math.floor(bt),bn=Math.floor(bt)%BEATS,kick=Math.exp(-5*bf),m=S.motion,sz=S.size*cell;let o=0;
+ const tw=m==='twist'?Math.sin(p*TAU)*2.6:0,bm=m==='boom'?Math.pow(Math.max(0,Math.sin(p*TAU*2-Math.PI/2)*.5+.5),2.2):0;
+ for(let i=0;i<N;i++){const cxn=i%n,cy=i/n|0;let x=(cxn+.5)*cell,y=(cy+.5)*cell,s=1,r=0,e=cellMix(i),k=lerp(A.k[i],B.k[i],e),spA=A.sp[i],spB=B.sp[i],mx=e,R=lerp(A.c[i*3],B.c[i*3],e),G=lerp(A.c[i*3+1],B.c[i*3+1],e),Bl=lerp(A.c[i*3+2],B.c[i*3+2],e);
+  const dx=x-.5,dy=y-.5,rad=Math.hypot(dx,dy);
+  if(m==='bounce'){const ph=bt-rad*1.6,f=ph-Math.floor(ph),q=Math.exp(-4.5*f);s+=.32*q;r=((cxn+cy)&1?1:-1)*q*.5;y-=q*cell*.5*((bn&1)?1:-1)*(cxn&1?1:-1)}
+  else if(m==='wave'){const w=TAU*(p*2-dx*1.6);y+=Math.sin(w)*.028;x+=Math.cos(w+dy*6)*.01;r=Math.cos(w)*.45;s+=Math.sin(w+1)*.14}
+  else if(m==='spin'){r=TAU*p*((cxn+cy)&1?1:-1)*(1+(k>.5));s+=.12*Math.sin(TAU*(p*2+rad*2))}
+  else if(m==='twist'){const a=tw*Math.exp(-rad*rad*9),c=Math.cos(a),q=Math.sin(a);x=.5+dx*c-dy*q;y=.5+dx*q+dy*c;r=a}
+  else if(m==='boom'){const a=hash(i,3)*TAU,q=bm*(.12+hash(i,5)*.5);x+=(dx*1.5+Math.cos(a)*.25)*q;y+=(dy*1.5+Math.sin(a)*.25)*q;r=bm*(hash(i,9)-.5)*9;s+=bm*hash(i,11)*.9}
+  else if(m==='glitch'){const st=Math.floor(p*32),hot=hash(Math.floor(p*16),77)<.55,row=Math.floor(cy/n*13);if(hot&&hash(row,st)<.3){x+=(hash(row,st+50)-.5)*.22;if(hash(row,st+90)<.4){const t=R;R=Bl;Bl=t}}if(hot&&hash(i,st)<.035){spA=spB;spB=byInk[hash(i,st+9)*NS|0];mx=1;s=1.7}}
+  else if(m==='rain'){const sp=1+(hash(cxn,21)*2|0),h=((p*sp+hash(cxn,4)-y*.9)%1+2)%1;const t=Math.exp(-(1-h)*7);s=.78+t*.55;if(t>.55){spB=(S.era==='now'?byInk:glyphSet)[hash(i,Math.floor(p*40))*(S.era==='now'?NS:glyphSet.length)|0];mx=1;R=lerp(R,1,.75*t);G=lerp(G,1,.75*t);Bl=lerp(Bl,1,.75*t)}}
+  if(mixT<1){const q=Math.sin(e*Math.PI);r+=q*1.6*(hash(i,2)-.5);s*=1+q*.25;y-=q*cell*.9}
+  const ht=heat[i];if(ht>.01){s*=1+ht*(S.touch==='swell'?1.7:.35);r+=ht*3*(hash(i,8)-.5);if(S.touch==='zap'&&ht>.12){spA=spB;spB=byInk[hash(i,Math.floor(ht*9)+3)*NS|0];mx=clamp(ht*3);const c=POPS[hash(i,6)*POPS.length|0];R=lerp(R,c[0],mx);G=lerp(G,c[1],mx);Bl=lerp(Bl,c[2],mx)}}
+  const sc=lerp(A.s[i],B.s[i],e)*s*sz*(S.era==='now'?1:.92/S.size*(S.size*.5+.5));
+  inst[o++]=x+ox[i];inst[o++]=y+oy[i];inst[o++]=Math.max(.0005,sc);inst[o++]=r;inst[o++]=spA;inst[o++]=spB;inst[o++]=mx;inst[o++]=R;inst[o++]=G;inst[o++]=Bl}}
+const POPS=['#ff5fa2','#ffcf24','#3ddc97','#ffffff','#ff5a36'].map(rgb);
+function caption(g,t,top){if(!t)return;t=t.toUpperCase();let s=150;const f=()=>g.font=`400 ${s}px Anton,Impact,"Arial Narrow",sans-serif`;f();while(s>40&&g.measureText(t).width>W-90){s-=4;f()}g.textAlign='center';g.textBaseline=top?'top':'alphabetic';g.lineJoin='round';g.lineWidth=s*.17;g.strokeStyle='#000';g.fillStyle='#fff';const y=top?38:W-48;g.strokeText(t,W/2,y);g.fillText(t,W/2,y)}
+function render(p){if(!gl)return;layout(p);const c=rgb(S.paper);gl.clearColor(c[0],c[1],c[2],1);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(uO,S.era==='now'?S.line/n:0);gl.bufferSubData(gl.ARRAY_BUFFER,0,inst,0,N*10);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,N);vx.drawImage(glc,0,0);caption(vx,S.cap1.trim(),true);caption(vx,S.cap2.trim(),false)}
+
+// ---------- touch physics ----------
+const TOUCH={push:'Push',pull:'Pull',swirl:'Swirl',swell:'Swell',zap:'Zap'};
+const ptr={x:-9,y:-9,px:-9,py:-9,down:false,inside:false};
+function physics(dt){const mvx=ptr.x-ptr.px,mvy=ptr.y-ptr.py,sp=Math.hypot(mvx,mvy);ptr.px=ptr.x;ptr.py=ptr.y;const on=ptr.inside,rad=ptr.down?.2:.13,pw=ptr.down?2.2:1,cell=1/n,K=95,D=Math.exp(-7.5*dt),H=Math.exp(-2.6*dt);
+ for(let i=0;i<N;i++){let fx=-K*ox[i],fy=-K*oy[i];if(on){const x=(i%n+.5)*cell+ox[i]-ptr.x,y=((i/n|0)+.5)*cell+oy[i]-ptr.y,d2=x*x+y*y;if(d2<rad*rad){const d=Math.sqrt(d2)+1e-4,q=1-d/rad,a=q*pw;
+   if(S.touch==='push'){fx+=x/d*a*5+mvx*a*260;fy+=y/d*a*5+mvy*a*260}
+   else if(S.touch==='pull'){fx-=x/d*a*4.5;fy-=y/d*a*4.5}
+   else if(S.touch==='swirl'){fx+=(-y/d*7-x/d)*a;fy+=(x/d*7-y/d)*a}
+   else if(S.touch==='zap'){fx+=(Math.random()-.5)*a*14;fy+=(Math.random()-.5)*a*14}
+   heat[i]=Math.max(heat[i],q*clamp((ptr.down?.7:.35)+sp*14))}}
+  vX[i]=(vX[i]+fx*dt)*D;vY[i]=(vY[i]+fy*dt)*D;ox[i]=clamp(ox[i]+vX[i]*dt,-.35,.35);oy[i]=clamp(oy[i]+vY[i]*dt,-.35,.35);heat[i]*=H}}
+
+// ---------- sound: everything is synthesised ----------
+let ac=null,master,beatG,scrG,tap,beatSrc=null,beatBuf,recs={},voice=null,vdir=0,vpos=0,beatOn=false,muted=false;
+const SR=32000;
+function buf(sec,fn){const b=ac.createBuffer(1,sec*SR|0,SR),d=b.getChannelData(0);fn(d);let m=0;for(const x of d)m=Math.max(m,Math.abs(x));for(let i=0;i<d.length;i++)d[i]/=m||1;return b}
+const RECORDS={
+ aah:['Aah',d=>{for(let i=0;i<d.length;i++){const t=i/SR,u=t/1.2,f=165*(1+.35*Math.exp(-t*9)),e=Math.min(1,t*40)*Math.min(1,(1.2-t)*8);let s=0;for(let h=1;h<22;h++){const q=f*h,w=Math.exp(-(((q-750)/160)**2))+.7*Math.exp(-(((q-1200)/180)**2))+.35*Math.exp(-(((q-2600)/260)**2))+.05;s+=Math.sin(TAU*(165*t+165*.35*(1-Math.exp(-t*9))/9)*h)*w/Math.sqrt(h)}d[i]=s*e+(u<.05?(Math.random()-.5)*1.4*(1-u*20):0)}}],
+ horn:['Air horn',d=>{for(let i=0;i<d.length;i++){const t=i/SR,g=[0,.17,.34].some(a=>t>=a&&t<a+.12)||t>=.5&&t<1.15;let s=0;for(const f of[466,587,698])s+=((f*t%1)*2-1)+.5*Math.sign(Math.sin(TAU*f*1.004*t));d[i]=g?Math.tanh(s*.7):0}}],
+ modem:['Dial-up',d=>{let ph=0;for(let i=0;i<d.length;i++){const t=i/SR;let f=t<.3?2100:hash(t*300|0,5)<.5?1270:2225;ph+=f/SR;d[i]=Math.sin(TAU*ph)*.6+(t>.6?(Math.random()-.5)*(.4+.6*Math.abs(Math.sin(t*11)))+Math.sin(TAU*980*t)*.3:0)}}],
+ printer:['Dot matrix',d=>{for(let i=0;i<d.length;i++){const t=i/SR,line=t%.6,on=line<.46;const pin=(t*(190+60*hash(t*14|0,2)))%1;d[i]=on?Math.exp(-pin*9)*(Math.sin(TAU*3100*t)+(Math.random()-.5)*1.6):Math.sin(TAU*240*t)*Math.exp(-(line-.46)*18)*.5}}]};
+function audio(){if(ac){if(ac.state==='suspended')ac.resume();return}
+ const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();master=ac.createGain();master.gain.value=muted?0:.8;const cmp=ac.createDynamicsCompressor();master.connect(cmp);cmp.connect(ac.destination);tap=ac.createMediaStreamDestination();cmp.connect(tap);
+ beatG=ac.createGain();beatG.gain.value=.55;beatG.connect(master);scrG=ac.createGain();scrG.gain.value=0;const lp=ac.createBiquadFilter();lp.type='peaking';lp.frequency.value=1500;lp.gain.value=5;scrG.connect(lp);lp.connect(master);
+ beatBuf=buf(LOOP,d=>{const b=LOOP/BEATS*SR,add=(at,len,f)=>{for(let i=0;i<len*SR;i++){const j=(at*b|0)+i;if(j<d.length)d[j]+=f(i/SR)}};
+  for(const a of[0,2.5,4,5.5,6.5])add(a,.35,t=>Math.sin(TAU*(48*t+9*(1-Math.exp(-t*30))))*Math.exp(-t*9)*1.1);
+  for(const a of[1,3,5,7])add(a,.22,t=>((Math.random()-.5)*1.3+Math.sin(TAU*190*t)*.5)*Math.exp(-t*20));
+  for(let a=0;a<8;a+=.5)add(a,.05,t=>(Math.random()-.5)*.5*Math.exp(-t*70));
+  [[0,55],[1.5,55],[2.5,65.4],[4,49],[5.5,49],[6.5,73.4]].forEach(([a,f])=>add(a,.5,t=>Math.tanh(Math.sin(TAU*f*t)*2)*.38*Math.exp(-t*4)))});
+ for(const k in RECORDS){const f=buf(1.2,RECORDS[k][1]),r=ac.createBuffer(1,f.length,SR);r.getChannelData(0).set(Float32Array.from(f.getChannelData(0)).reverse());recs[k]=[f,r]}
+ if(beatOn)startBeat()}
+function startBeat(){stopBeat();if(!ac)return;beatSrc=ac.createBufferSource();beatSrc.buffer=beatBuf;beatSrc.loop=true;beatSrc.connect(beatG);beatSrc.start(0,(head%1+1)%1*LOOP)}
+function stopBeat(){if(beatSrc){try{beatSrc.stop()}catch{}beatSrc.disconnect();beatSrc=null}}
+function needle(v,dt){ // v = record speed, 1 is normal; negative plays backwards
+ if(!ac)return;const a=Math.abs(v),dir=a<.05?0:v>0?1:-1,D=1.2;vpos=((vpos+v*dt)%D+D)%D;
+ scrG.gain.setTargetAtTime(dir?Math.min(1,.25+a*.5):0,ac.currentTime,.012);
+ if(dir&&(dir!==vdir||!voice)){if(voice){try{voice.stop()}catch{}voice.disconnect()}voice=ac.createBufferSource();voice.buffer=recs[S.record][dir>0?0:1];voice.loop=true;voice.connect(scrG);voice.playbackRate.value=clamp(a,.1,5);voice.start(0,dir>0?vpos:D-vpos);vdir=dir}
+ if(voice&&dir)voice.playbackRate.setTargetAtTime(clamp(a,.1,5),ac.currentTime,.02)}
+function hush(){if(ac)scrG.gain.setTargetAtTime(0,ac.currentTime,.03);if(voice){try{voice.stop(ac.currentTime+.2)}catch{}voice=null}vdir=0}
+
+// ---------- clock ----------
+const REV=3; // record turns per loop
+let head=0,grab=null,push=0,speed=0,last=0,visible=true,busy=false;
+function begin(kind){audio();grab=kind;push=0;speed=0;stopBeat()}
+function release(){if(!grab)return;grab=null;hush();if(beatOn)startBeat()}
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||.016);last=now;if(busy||(!visible&&!rec))return;
+ if(mixT<1)mixT=clamp((now/1000-mixAt)/mixDur);
+ if(grab){const v=push/dt;push=0;speed=lerp(speed,v,.45);head+=speed*dt/LOOP;needle(speed,dt)}
+ else head+=dt/LOOP*(S.motion==='still'&&calm?0:1);
+ const p=(head%1+1)%1;physics(dt);render(p);spinner.setAttribute('transform',`rotate(${(head*REV*360)%360} 100 100)`);
+ if(rec)recTick(now)}
+$('disc').innerHTML=`<svg viewBox="0 0 200 200" aria-hidden="true"><g id="spinner"><path d="${STARS[29][0]}" fill="#000"/><circle cx="100" cy="100" r="66" fill="none" stroke="#444" stroke-width="2"/><circle cx="100" cy="100" r="55" fill="none" stroke="#444" stroke-width="2"/><circle cx="100" cy="100" r="42" fill="#ff6bb0"/><g transform="translate(68 68) scale(.32)"><path d="${STARS[3][0]}" fill="#ffcf24" stroke="#000" stroke-width="12"/></g><circle cx="100" cy="100" r="5" fill="#000"/><rect x="96" y="8" width="8" height="26" fill="#fff"/></g></svg>`;
+const spinner=$('spinner');
+{const d=$('disc');let la=0;const ang=e=>{const r=d.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)};
+ d.onpointerdown=e=>{d.setPointerCapture(e.pointerId);la=ang(e);begin('disc')};
+ d.onpointermove=e=>{if(grab!=='disc')return;const a=ang(e);let q=a-la;q-=TAU*Math.round(q/TAU);la=a;push+=q/TAU/REV*LOOP};
+ d.onpointerup=d.onpointercancel=release;
+ let kt;d.onkeydown=e=>{const v={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!v)return;e.preventDefault();if(!grab)begin('key');push+=v*.12;d.setAttribute('aria-valuenow',Math.round((head%1+1)%1*100));clearTimeout(kt);kt=setTimeout(release,180)}}
+{const b=$('stagebox');let lx=0;const pos=e=>{const r=b.getBoundingClientRect();ptr.x=(e.clientX-r.left)/r.width;ptr.y=(e.clientY-r.top)/r.height;return r.width};
+ b.onpointerenter=e=>{pos(e);ptr.px=ptr.x;ptr.py=ptr.y;ptr.inside=true};b.onpointerleave=()=>{ptr.inside=ptr.down};
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);pos(e);ptr.px=ptr.x;ptr.py=ptr.y;ptr.inside=ptr.down=true;lx=e.clientX;begin('stage')};
+ b.onpointermove=e=>{const w=pos(e);if(grab==='stage'){push+=(e.clientX-lx)/w*2.2;lx=e.clientX}};
+ b.onpointerup=b.onpointercancel=e=>{ptr.down=false;if(e.pointerType!=='mouse')ptr.inside=false;release()};
+ for(const t of['dragenter','dragover'])b.addEventListener(t,e=>{e.preventDefault();b.classList.add('over')});
+ b.addEventListener('dragleave',()=>b.classList.remove('over'));b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('over');take(e.dataTransfer.files[0])});
+ const io=new IntersectionObserver(l=>{visible=l[0].isIntersecting});io.observe(b)}
+
+// ---------- pictures in ----------
+async function take(f){if(!f)return;if(!/^image\//.test(f.type)){say('That file is not an image. Try a JPG or PNG.');return}
+ const u=URL.createObjectURL(f);try{await fromUrl(u)}catch{say('This browser cannot open that image. Try a JPG or PNG.')}finally{URL.revokeObjectURL(u)}}
+async function fromUrl(u){const im=new Image();if(/^http/.test(u))im.crossOrigin='anonymous';im.src=u;await im.decode();const s=Math.min(1,1200/Math.max(im.width,im.height)),c=mk(Math.max(1,im.width*s|0),Math.max(1,im.height*s|0));c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.getContext('2d').getImageData(0,0,1,1);photo=c;Object.assign(S,{pic:'photo',zoom:1,cx:.5,cy:.35});caps();ui();refresh();say('Photo loaded. Use Zoom to frame the face.')}
+$('file').onchange=e=>{take(e.target.files[0]);e.target.value=''};$('uplabel').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
+addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>/^image/.test(f.type));if(f){e.preventDefault();take(f)}});
+const caps=c=>{if(S.capAuto){[S.cap1,S.cap2]=c||['','']}};
+const choose=id=>{S.pic=id;caps(PICS.find(p=>p.id===id)?.cap);ui();refresh()};
+$('rand').onclick=()=>{S.seed=Math.random()*1e6|0;choose('face')};
+$('typef').onsubmit=e=>{e.preventDefault();const t=$('typed').value.trim();if(!t)return $('typed').focus();S.text=t;S.pic='text';caps();ui();refresh()};
+if(!window.claude){$('urlf').hidden=false;$('urlf').onsubmit=e=>{e.preventDefault();fromUrl($('url').value).catch(()=>say('That site does not let other pages use its images. Save the image and upload it instead.'))};$('rphoto').onclick=()=>fromUrl('https://picsum.photos/800?'+Date.now()).catch(()=>say('No random photo came back. Try again.'))}else $('urlf').style.display='none';
+
+// ---------- controls ----------
+const chips=(id,o,key,after)=>{$(id).innerHTML=Object.entries(o).map(([k,v])=>`<button data-k="${k}">${Array.isArray(v)?v[0]:v}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b){S[key]=b.dataset.k;ui();after?.()}};syncs.push(()=>{for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.k===S[key])})},syncs=[];
+chips('motions',MOT,'motion');chips('touches',TOUCH,'touch');chips('pals',PAL,'pal',()=>refresh());
+chips('records',RECORDS,'record',()=>{audio();if(!ac)return;const s=ac.createBufferSource();s.buffer=recs[S.record][0];const g=ac.createGain();g.gain.value=.7;s.connect(g);g.connect(master);s.start()});
+$('papers').innerHTML=PAPERS.map(([c,l])=>`<button class="sw" data-c="${c}" style="background:${c}" aria-label="${l} background"></button>`).join('');
+$('papers').onclick=e=>{const c=e.target.dataset.c;if(c){S.paper=c;ui();refresh()}};syncs.push(()=>{for(const b of $('papers').children)b.setAttribute('aria-pressed',b.dataset.c===S.paper)});
+for(const p of PICS){const b=document.createElement('button'),c=mk(96),t=mk(Q);b.dataset.k=p.id;b.setAttribute('aria-label',p.name);b.title=p.name;b.append(c);b.redraw=()=>{p.draw(t.getContext('2d'));c.getContext('2d').drawImage(t,0,0,96,96)};b.redraw();b.onclick=()=>choose(p.id);$('memes').append(b)}
+syncs.push(()=>{for(const b of $('memes').children){b.setAttribute('aria-pressed',b.dataset.k===S.pic)}$('memes').children[0].redraw();const p=PICS.find(p=>p.id===S.pic);$('lname').textContent=p?p.name:S.pic==='text'?S.text:'Your picture';$('ltext').textContent=p?p.text:S.pic==='text'?'Drawn in your device’s own fonts, then rebuilt from stars.':'It never leaves this browser unless you save it to the wall.';$('crop').hidden=S.pic!=='photo'||!photo});
+$('stars').innerHTML=byInk.map(i=>`<button data-i="${i}" aria-label="Star ${i+1}" title="Star ${i+1}">${svg(i,'#ff6bb0')}</button>`).join('');
+$('stars').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,s=new Set(S.set||[]);s.has(i)?s.delete(i):s.add(i);S.set=s.size?[...s]:null;S.era='now';ui();refresh()};
+$('all').onclick=()=>{S.set=null;S.era='now';ui();refresh()};syncs.push(()=>{for(const b of $('stars').children)b.setAttribute('aria-pressed',!!S.set?.includes(+b.dataset.i));$('all').setAttribute('aria-pressed',!S.set)});
+for(const [id,k,re] of [['detail','n',1],['size','size'],['line','line'],['zoom','zoom',1],['cx','cx',1],['cy','cy',1]]){$(id).oninput=e=>{S[k]=+e.target.value;if(re)refresh(k!=='n')};syncs.push(()=>{$(id).value=S[k]})}
+for(const k of['cap1','cap2']){$(k).oninput=e=>{S[k]=e.target.value;S.capAuto=!S.cap1&&!S.cap2};syncs.push(()=>{if(document.activeElement!==$(k))$(k).value=S[k]})}
+$('beat').onclick=()=>{beatOn=!beatOn;audio();beatOn?startBeat():stopBeat();$('beat').setAttribute('aria-pressed',beatOn)};
+$('mute').onclick=()=>{muted=!muted;if(ac)master.gain.setTargetAtTime(muted?0:.8,ac.currentTime,.02);$('mute').setAttribute('aria-pressed',muted)};
+const ERAS=[['1898','Typewriter','Flora Stacey, a stenographer, types a butterfly using only the keys of a typewriter.',{pal:'mono',paper:'#fff3d1',n:62},'#fff3d1','#000'],
+ ['1966','Bell Labs','Ken Knowlton and Leon Harmon scan a photograph and print it back as a grid of tiny symbols.',{pal:'mono',paper:'#ffffff',n:92},'#fff','#000'],
+ ['1982','Terminal','Glowing green text, no pictures. On 19 September, a university message board gets its first :-)',{pal:'phos',paper:'#000000',n:58},'#062b12','#5dff8c'],
+ ['1994','Bulletin board','Dial-up boards greet callers with welcome screens built from shaded blocks in 16 colours.',{pal:'ansi',paper:'#000000',n:64},'#0000aa','#ffff55'],
+ ['now','Stars','The same trick with louder shapes. Forty stars, sorted by how much ink they use.',{pal:'photo',paper:'#fff3d1',n:54},'#ffcf24','#000']];
+$('eras').innerHTML=ERAS.map(([y,t,d,,b,c],i)=>`<button data-i="${i}" style="background:${b};color:${c}"><strong>${y==='now'?'Now':y}</strong><b>${t}</b><span>${d}</span><i>Morph the picture</i></button>`).join('');
+$('eras').onclick=e=>{const b=e.target.closest('button');if(!b)return;const E=ERAS[+b.dataset.i];const keep=S.n;Object.assign(S,E[3],{n:keep,era:E[0]});ui();
+ $('stagebox').scrollIntoView({behavior:calm?'auto':'smooth',block:'center'});setTimeout(()=>refresh(),calm?0:450)};
+function ui(){syncs.forEach(f=>f())}
+
+// ---------- output ----------
+let dl=null,rec=null,out={};
+const saves=claude=>claude?.use?.('downloads').then(d=>{dl=d},()=>{});saves(window.claude);
+async function save(name,data,note){try{if(dl)await dl.save({filename:name,data});else if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;a.click()}else{note('Saving is not available in this view. Open the page signed in to Claude, in a browser.');return}note('Saved '+name)}catch(e){note(e?.code==='declined'?'Not saved.':e?.code==='rate_limited'?'Too many saves at once. Wait a moment and try again.':'That did not save. Try again.')}}
+const stamp=()=>'starscii-'+(S.pic==='photo'?'photo':S.pic)+'-'+Date.now().toString(36).slice(-4);
+$('png').onclick=()=>view.toBlob(b=>save(stamp()+'.png',b,say),'image/png');
+$('txt').onclick=async()=>{const w=64,h=32,d=sample(64),r=" .:-=+*#%@";let t='';for(let y=0;y<h;y++){let l='';for(let x=0;x<w;x++){let s=0;for(const q of[0,1]){const i=((y*2+q)*w+x)*4;s+=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)/510}l+=r[Math.round((1-s)*9)]}t+=l.trimEnd()+'\n'}try{await navigator.clipboard.writeText(t);say('Copied 32 lines of real ASCII. Paste it in a monospace font.')}catch{say('This browser blocked copying.')}};
+// GIF: one median-cut palette for the whole clip, then LZW per frame
+function palette(frames){const cnt=new Uint32Array(32768);for(const f of frames)for(let i=0;i<f.length;i+=20)cnt[(f[i]>>3)<<10|(f[i+1]>>3)<<5|f[i+2]>>3]++;
+ const all=[];for(let i=0;i<32768;i++)if(cnt[i])all.push(i);const ch=[10,5,0],box=a=>{let b=[],w=0;for(const s of ch){let lo=31,hi=0;for(const c of a){const v=c>>s&31;if(v<lo)lo=v;if(v>hi)hi=v}b.push(hi-lo)}for(const c of a)w+=cnt[c];const m=b.indexOf(Math.max(...b));return{a,ax:ch[m],sc:b[m]*Math.sqrt(w),w}};
+ const bs=[box(all)];while(bs.length<256){let k=0;for(let i=1;i<bs.length;i++)if(bs[i].sc>bs[k].sc)k=i;const b=bs[k];if(b.a.length<2||!b.sc)break;b.a.sort((p,q)=>(p>>b.ax&31)-(q>>b.ax&31));let w=0,j=0;while(j<b.a.length-1&&w<b.w/2)w+=cnt[b.a[j++]];j=clamp(j,1,b.a.length-1);bs.splice(k,1,box(b.a.slice(0,j)),box(b.a.slice(j)))}
+ const pal=new Uint8Array(768),lut=new Uint8Array(32768);bs.forEach((b,i)=>{const s=[0,0,0];for(const c of b.a)ch.forEach((q,j)=>s[j]+=(c>>q&31)*cnt[c]);s.forEach((v,j)=>pal[i*3+j]=Math.round(v/b.w*255/31))});
+ for(let c=0;c<32768;c++){let m=1e9,o=0;const r=(c>>10)*255/31,g=(c>>5&31)*255/31,b=(c&31)*255/31;for(let i=0;i<bs.length;i++){const d=(r-pal[i*3])**2*.9+(g-pal[i*3+1])**2*1.3+(b-pal[i*3+2])**2*.7;if(d<m){m=d;o=i}}lut[c]=o}return{pal,lut}}
+async function encodeGif(frames,w,delay,tick){const{pal,lut}=palette(frames),parts=[],le=v=>[v&255,v>>8];parts.push(new Uint8Array([71,73,70,56,57,97,...le(w),...le(w),0xf7,0,0]),pal,new Uint8Array([33,255,11,...[...'NETSCAPE2.0'].map(c=>c.charCodeAt(0)),3,1,0,0,0]));
+ const HK=new Int32Array(16384),HV=new Int16Array(16384);
+ for(let q=0;q<frames.length;q++){const f=frames[q];parts.push(new Uint8Array([33,249,4,0,...le(delay),0,0,44,0,0,0,0,...le(w),...le(w),0,8]));
+  let o=new Uint8Array(w*w*1.6|0),op=0,acc=0,bits=0,size=9,next=258;const put=c=>{acc|=c<<bits;bits+=size;while(bits>=8){o[op++]=acc&255;acc>>>=8;bits-=8}};HK.fill(-1);put(256);const px=i=>lut[(f[i]>>3)<<10|(f[i+1]>>3)<<5|f[i+2]>>3];let cur=px(0);
+  for(let i=4;i<f.length;i+=4){const c=px(i),key=cur<<8|c;let h=(key*2654435761>>>0)>>>18;while(HK[h]!==-1&&HK[h]!==key)h=h+1&16383;if(HK[h]===key)cur=HV[h];else{put(cur);if(next<4096){HK[h]=key;HV[h]=next;if(next===1<<size)size++;next++}else{put(256);HK.fill(-1);size=9;next=258}cur=c}}
+  put(cur);put(257);if(bits)o[op++]=acc&255;for(let i=0;i<op;i+=255){const l=Math.min(255,op-i);parts.push(new Uint8Array([l]),o.slice(i,i+l))}parts.push(new Uint8Array([0]));tick?.((q+1)/frames.length);if(q%2===0)await new Promise(r=>setTimeout(r))}
+ parts.push(new Uint8Array([59]));return new Blob(parts,{type:'image/gif'})}
+const GW=400,gc=mk(GW),gg=gc.getContext('2d',{willReadFrequently:true});const grabFrame=()=>{gg.drawImage(view,0,0,GW,GW);return gg.getImageData(0,0,GW,GW).data};
+const bar=v=>{$('bar').style.transform=`scaleX(${v})`};
+$('gif').onclick=async()=>{if(rec||busy)return;busy=true;$('gif').disabled=true;try{mixT=1;ox.fill(0);oy.fill(0);heat.fill(0);const fr=[],M=S.motion==='still'?1:60;for(let i=0;i<M;i++){render(i/M);fr.push(grabFrame());bar((i+1)/M/2);if(i%4===0){say('Drawing the loop');await new Promise(r=>setTimeout(r))}}say('Packing the GIF');const b=await encodeGif(fr,GW,M===1?500:8,v=>bar(.5+v/2));await save(stamp()+'.gif',b,say)}catch(e){console.error(e);say('The GIF did not finish. Try again with less detail.')}bar(0);busy=false;$('gif').disabled=false};
+const mime=()=>window.MediaRecorder?['video/mp4;codecs=avc1.42E028,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m)):null;
+function recTick(now){const t=(now-rec.t0)/1000;bar(clamp(t/LOOP));const want=Math.floor(t*12.5);if(want>rec.shot&&rec.frames.length<62){rec.shot=want;rec.frames.push(grabFrame());rec.at.push(t)}if(t>=LOOP)stopRec()}
+function startRec(){if(rec||busy)return;audio();if(calm===false&&S.motion==='still')say('Recording. Smear and scratch it.');else say('Recording. Swipe the picture and scratch the record.');
+ const m=mime(),chunks=[];rec={t0:performance.now(),frames:[],at:[],shot:-1,mr:null};
+ if(m&&view.captureStream){try{const st=view.captureStream(30);if(tap)for(const a of tap.stream.getAudioTracks())st.addTrack(a);const mr=new MediaRecorder(st,{mimeType:m,videoBitsPerSecond:9e6});mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};mr.onstop=()=>finish(new Blob(chunks,{type:m.split(';')[0]}));mr.start(500);rec.mr=mr}catch(e){console.warn(e)}}
+ $('rec').textContent='Stop';$('rec').classList.add('on');$('stagebox').scrollIntoView({behavior:calm?'auto':'smooth',block:'nearest'})}
+function stopRec(){const r=rec;rec=null;out={frames:r.frames,sec:Math.min(LOOP,(performance.now()-r.t0)/1000)};bar(0);$('rec').textContent='Record 5 seconds';$('rec').classList.remove('on');say('');if(r.mr&&r.mr.state!=='inactive')r.mr.stop();else finish(null)}
+function finish(b){out.video=b&&b.size?b:null;out.ext=b&&/mp4/.test(b.type)?'mp4':'webm';const v=$('vid');if(v.src)URL.revokeObjectURL(v.src);v.hidden=!out.video;$('svid').hidden=!out.video;$('dmsg').textContent=out.video?'':'This browser cannot record video, but the GIF is ready.';if(out.video){v.src=URL.createObjectURL(out.video);v.play().catch(()=>{})}$('done').showModal()}
+$('rec').onclick=()=>rec?stopRec():startRec();
+$('svid').onclick=()=>save(stamp()+'.'+out.ext,out.video,t=>$('dmsg').textContent=t);
+$('sgif').onclick=async()=>{const n=t=>$('dmsg').textContent=t;if(!out.frames?.length)return n('That take was too short for a GIF.');$('sgif').disabled=true;out.gif??=await encodeGif(out.frames,GW,Math.max(4,Math.round(out.sec*100/out.frames.length)),v=>n('Packing the GIF, '+Math.round(v*100)+'%'));await save(stamp()+'.gif',out.gif,n);$('sgif').disabled=false};
+$('done').onclose=()=>$('vid').pause();$('closed').onclick=()=>$('done').close();$('again').onclick=()=>{$('done').close();startRec()};
+
+// ---------- the wall: each save is a 64 by 64 colour grid plus its settings ----------
+const LOOKKEYS=['motion','touch','pal','paper','cap1','cap2','set','era','n','size','line','record'];let db=null;const wall=new Map();
+const b64=u=>{let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)},unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function gridCanvas(s){const u=unb(String(s)),c=mk(64),g=c.getContext('2d'),d=g.createImageData(64,64);for(let i=0;i<4096;i++){d.data[i*4]=u[i*3];d.data[i*4+1]=u[i*3+1];d.data[i*4+2]=u[i*3+2];d.data[i*4+3]=255}g.putImageData(d,0,0);return c}
+function openSaved(v){try{photo=gridCanvas(v.grid);const l=JSON.parse(v.look);for(const k of LOOKKEYS)if(k in l&&(S[k]===null||l[k]===null||typeof l[k]===typeof S[k]))S[k]=l[k];
+ if(!MOT[S.motion])S.motion='bounce';if(!TOUCH[S.touch])S.touch='push';if(!PAL[S.pal])S.pal='photo';if(!RECORDS[S.record])S.record='aah';if(!/^#[0-9a-f]{6}$/i.test(S.paper))S.paper='#fff3d1';S.n=clamp(Math.round(S.n)||54,20,96);S.set=Array.isArray(S.set)?S.set.filter(i=>i>=0&&i<NS):null;
+ Object.assign(S,{pic:'photo',zoom:1,cx:.5,cy:.5,capAuto:false});ui();refresh();say('Loaded from the wall.')}catch(e){say('That creation could not be opened.')}}
+function drawWall(){const box=$('items');box.textContent='';if(!wall.size){const p=document.createElement('p');p.textContent='Nothing here yet. Make something, then press Save to wall.';box.append(p);return}
+ for(const [id,v] of [...wall].sort((a,b)=>(b[1].at||0)-(a[1].at||0))){const a=document.createElement('article');try{a.append(gridCanvas(v.grid))}catch{continue}const r=document.createElement('div');r.className='row';
+  for(const [t,f] of [['Open',()=>{openSaved(v);$('stagebox').scrollIntoView({block:'center'})}],['Copy link',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(PAGE_URL+'#'+id);b.textContent='Copied'}catch{b.textContent='Blocked'}setTimeout(()=>b.textContent='Copy link',1500)}],['Remove',async e=>{const b=e.currentTarget;if(b.dataset.sure){try{await db.doc('creations/'+id).delete()}catch{b.textContent='Not allowed'}}else{b.dataset.sure=1;b.textContent='Sure?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Remove'},2500)}}]]){const b=document.createElement('button');b.textContent=t;b.onclick=f;r.append(b)}a.append(r);box.append(a)}}
+let wanted=/^#c-[a-z0-9]+$/.test(location.hash)?location.hash.slice(1):'';
+const arrive=()=>{if(wanted&&wall.has(wanted)){openSaved(wall.get(wanted));wanted=''}};
+addEventListener('hashchange',()=>{if(/^#c-[a-z0-9]+$/.test(location.hash)){wanted=location.hash.slice(1);arrive()}});
+$('keep').onclick=async()=>{$('keep').disabled=true;const d=sample(64),u=new Uint8Array(12288);for(let i=0;i<4096;i++)for(let j=0;j<3;j++)u[i*3+j]=d[i*4+j];const look={};for(const k of LOOKKEYS)look[k]=S[k];
+ try{await db.doc('creations/c-'+Date.now().toString(36)+(Math.random()*1296|0).toString(36)).set({grid:b64(u),look:JSON.stringify(look),at:Date.now()});say('Saved to the wall, below. Copy its link from there.')}catch{say('You can look at this wall but not add to it.')}$('keep').disabled=false};
+window.claude?.use?.('db').then(d=>{if(!d)return;db=d;$('keep').hidden=false;$('wall').hidden=false;drawWall();db.collection('creations').orderBy('at','desc').limit(60).onSnapshot(s=>{wall.clear();for(const x of s.docs)wall.set(x.id,x.data());drawWall();arrive()},()=>{})},()=>{});
+
+// ---------- start: a page of type that turns into stars ----------
+function start(saved){if(saved?.S){Object.assign(S,saved.S);if(S.pic==='photo')S.pic='face'}
+ const era=S.era;ui();if(era==='now'&&!calm){S.era='1966';refresh(true);S.era='now';setTimeout(()=>{mixDur=1.6;refresh();setTimeout(()=>mixDur=.9,1700)},700)}else refresh(true);
+ requestAnimationFrame(frame)}
+window.claude?.hot?.snapshot?.(()=>({S:{...S}}));
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+document.fonts?.load('400 40px "Dela Gothic One"').then(()=>{$('memes').lastChild.redraw()});document.fonts?.load('400 40px Anton');
+window.__t={S,refresh,ui,choose,render,encodeGif,grabFrame,set busy(v){busy=v},settle(){mixT=1;ox.fill(0);oy.fill(0);heat.fill(0)},person};
+}
+</script>
+</body>
+</html>

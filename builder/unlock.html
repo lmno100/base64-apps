@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Unlock</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;background:#ffcf24;color:#000;font:500 17px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:20px}
+.card{width:min(520px,100%);background:#fff;border:3px solid #000;border-radius:8px;box-shadow:8px 8px 0 #000;padding:24px;display:grid;gap:14px}
+h1{font-size:32px;line-height:1.05;letter-spacing:-.03em;font-weight:900;margin:0}p{margin:0}
+button,.btn{font:700 17px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:52px;padding:0 18px;border:2px solid #000;border-radius:6px;background:#fff;color:#000;cursor:pointer;width:100%}
+.go{background:#ff6bb0}button:hover{background:#ffcf24}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #3d5afe;outline-offset:2px}
+input,textarea{font:500 17px system-ui,sans-serif;width:100%;min-height:48px;border:2px solid #000;border-radius:6px;padding:10px 12px}textarea{height:110px;font:14px ui-monospace,monospace;overflow-wrap:anywhere}
+label{display:grid;gap:6px;font-weight:700}label span{font-weight:500}
+#print{width:96px;height:96px;display:block}#print path{fill:none;stroke:#000;stroke-width:5;stroke-linecap:round}
+#say{font-weight:700;min-height:1.45em}.bad{color:#b3001b}
+#run{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:#fff}#run div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 12px;border-bottom:3px solid #000;background:#3ddc97;font-weight:700}#run button{width:auto;min-height:44px}#run iframe{width:100%;height:100%;border:0}
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <svg id="print" viewBox="0 0 100 100" aria-hidden="true"><path d="M18 40a34 34 0 0 1 64 0M26 78c4-9 5-17 5-27a19 19 0 0 1 38 0c0 7 0 14-2 21M42 90c5-11 8-23 8-38M57 88c2-6 4-12 5-18M17 62c1-4 1-8 1-10M80 52c0 8 0 14-2 21"/></svg>
+  <h1 id="title">Unlock</h1><p id="about"></p>
+  <section id="open" hidden style="display:grid;gap:14px"><button class="go" id="touch">Use fingerprint, face or PIN</button>
+    <form id="pf" hidden style="display:grid;gap:10px"><label>Recovery phrase<input type="password" id="phrase" autocomplete="off"></label><button>Open with the phrase</button></form></section>
+  <section id="make" hidden style="display:grid;gap:14px"><label id="whatl">What goes behind the lock?<span>Paste an https link or a whole HTML page.</span><textarea id="what" spellcheck="false"></textarea></label>
+    <label>Recovery phrase<span>Opens the app if you lose this device or change hosts. Use five or more random words. Leave it empty to go without.</span><input type="password" id="new" autocomplete="off"></label>
+    <button class="go" id="create">Lock with fingerprint, face or PIN</button><button id="fresh" hidden>Make a new passkey</button><button id="only">Lock with the phrase only</button></section>
+  <section id="done" hidden style="display:grid;gap:14px"><textarea id="url" readonly aria-label="Locked URL"></textarea><button class="go" id="copy">Copy locked URL</button><button id="try">Try it now</button><div id="qr"></div></section>
+  <p id="say" role="status"></p>
+</main>
+<div id="run" hidden><div><span>Unlocked</span><button id="again">Lock again</button></div></div>
+<script type="module">
+/*__LIB__*/
+const $ = i => document.getElementById(i), say = (t, bad) => { $('say').textContent = t; $('say').className = bad ? 'bad' : ''; };
+const show = s => { for (const x of ['open', 'make', 'done']) $(x).hidden = x !== s; };
+const HERE = location.origin + location.pathname, KEEP = 'url-app-lock-passkey';
+const inflate = async b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+let lock = null, away = 0;
+class Plain extends Error {}
+const explain = e => e instanceof Plain ? e.message : e.name === 'NotAllowedError' ? 'That was cancelled, it timed out, or this device does not have the passkey.' : e.name === 'OperationError' ? 'The key did not fit.' : e.name === 'SecurityError' ? 'Passkeys do not work at this address. Use https or localhost.' : e.message || 'Something went wrong.';
+
+// Asks the device to check the person. The PRF answer is a secret that only this passkey can produce for this salt.
+async function ask(id, salt) {
+  const c = await navigator.credentials.get({ publicKey: { challenge: random(32), allowCredentials: [{ type: 'public-key', id }], userVerification: 'required', extensions: { prf: { eval: { first: salt } } } } });
+  const r = c.getClientExtensionResults().prf?.results?.first; if (!r) throw new Plain('This passkey cannot hold a key for the app. Use the recovery phrase.');
+  return new Uint8Array(r);
+}
+async function enrol(salt) {
+  let id = null; try { id = from64(localStorage.getItem(KEEP) || ''); } catch { /* storage is off */ }
+  if (id?.length) try { return { id, salt, prf: await ask(id, salt) }; } catch { $('fresh').hidden = false; throw new Plain('Your saved passkey did not answer. Try again, or make a new one.'); }
+  const c = await navigator.credentials.create({ publicKey: { challenge: random(32), rp: { name: 'URL app lock' }, user: { id: random(16), name: 'Locked apps', displayName: 'Locked apps' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' }, extensions: { prf: { eval: { first: salt } } } } });
+  const p = c.getClientExtensionResults().prf; id = new Uint8Array(c.rawId);
+  if (!p?.enabled && !p?.results) throw new Plain('This device made a passkey, but it cannot hold a key for the app. Lock with the phrase only, or try another browser.');
+  try { localStorage.setItem(KEEP, to64(id)); } catch { /* it will make a new one next time */ }
+  return { id, salt, prf: p.results?.first ? new Uint8Array(p.results.first) : await ask(id, salt) };
+}
+const launcher = s => `<title>Locked app</title><meta name=viewport content=width=device-width><body style="font:700 20px system-ui;background:#ffcf24;padding:12vh 24px;text-align:center"><p>Going to ${location.host} to check it is you<p><a id=a>Unlock</a><script>a.href=${JSON.stringify(HERE + '#open=' + s).replace(/</g, '\\u003c')};location.replace(a.href)<\/script>`;
+async function make(withPasskey) {
+  const text = $('what').value.trim(), phrase = $('new').value;
+  if (!text) return say('Put something behind the lock first.', 1);
+  if (!withPasskey && !phrase) return say('Type a recovery phrase first.', 1);
+  if (phrase && phrase.length < 12) return say('Make the phrase at least 12 characters. Anyone with the URL can keep guessing it.', 1);
+  $('create').disabled = $('only').disabled = true; say(withPasskey ? 'Waiting for your device' : 'Locking');
+  try {
+    const passkey = withPasskey ? await enrol(random(32)) : null, s = await seal(deflate(enc(text)), { passkey, phrase }), p = pack(launcher(s));
+    $('what').value = $('new').value = ''; $('url').value = p.url; $('url').dataset.s = s; $('title').textContent = 'Locked'; $('about').textContent = p.length.toLocaleString('en') + ' characters. Paste this URL into an address bar and it asks for you. Keep the page you started from until you have tried it.';
+    $('qr').innerHTML = p.fitsQR ? qrSVG(p.url) : ''; show('done'); say(phrase ? '' : 'There is no recovery phrase. If you lose the passkey, the app is gone.', !phrase);
+  } catch (e) { say(explain(e), 1); }
+  $('create').disabled = $('only').disabled = false;
+}
+async function enter(bytes) {
+  const text = await inflate(bytes); if (/^https:\/\/\S+$/.test(text)) { say('Opening the link'); return location.replace(text); }
+  // The app runs with its own empty origin, so it cannot touch this page or its passkeys.
+  const f = document.createElement('iframe'); f.title = 'Unlocked app'; f.setAttribute('sandbox', 'allow-scripts allow-forms allow-pointer-lock allow-modals allow-downloads allow-popups'); f.allow = 'autoplay; fullscreen; gamepad'; f.srcdoc = text;
+  $('run').querySelector('iframe')?.remove(); $('run').append(f); $('run').hidden = false; $('card').hidden = true; say('');
+}
+const relock = () => { $('run').querySelector('iframe')?.remove(); $('run').hidden = true; $('card').hidden = false; };
+async function touch() { $('touch').disabled = true; say('Waiting for your device'); try { await enter(await openWithPasskey(lock, await ask(lock.passkey.id, lock.passkey.salt))); } catch (e) { say(explain(e), 1); } $('touch').disabled = false; }
+$('touch').onclick = touch; $('create').onclick = () => make(true); $('only').onclick = () => make(false); $('fresh').onclick = () => { try { localStorage.removeItem(KEEP); } catch { /* storage is off */ } $('fresh').hidden = true; make(true); }; $('again').onclick = relock;
+$('pf').onsubmit = async e => { e.preventDefault(); say('Checking'); const v = $('phrase').value; $('phrase').value = ''; try { await enter(await openWithPhrase(lock, v)); } catch (x) { say(x.name === 'OperationError' ? 'That phrase is not right.' : explain(x), 1); } };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('url').value); say('Copied.'); } catch { $('url').select(); say('Press Ctrl or Cmd and C.'); } };
+$('try').onclick = () => { location.hash = 'open=' + $('url').dataset.s; };
+document.addEventListener('visibilitychange', () => { if (document.hidden) away = Date.now(); else if (!$('run').hidden && Date.now() - away > 3e5) { relock(); say('Locked after five minutes away.'); } });
+
+async function route() {
+  relock(); say(''); lock = null; const [k, v = ''] = [location.hash.slice(1).split('=')[0], location.hash.slice(location.hash.indexOf('=') + 1)];
+  if (window.top !== window) { show(''); $('title').textContent = 'Open this page on its own'; $('about').textContent = 'It does not run inside other pages.'; return; }
+  if (!window.isSecureContext) { show(''); $('title').textContent = 'This address is not secure'; $('about').textContent = 'Passkeys need https, or localhost while you are testing.'; return; }
+  if (k === 'open') {
+    show('open'); $('title').textContent = 'Locked app'; $('about').textContent = 'Your device checks you. The app inside stays scrambled until it does.';
+    try { lock = read(v); } catch { show(''); $('about').textContent = 'This lock is damaged or cut short. Copy the whole URL and try again.'; return; }
+    $('touch').hidden = !lock.passkey; $('pf').hidden = !lock.phrase;
+    if (lock.passkey && document.hasFocus()) touch(); // some browsers insist on a tap first, so the button stays
+    return;
+  }
+  show('make'); $('title').textContent = 'Lock an app'; $('about').textContent = 'You get one URL back. Whoever opens it has to pass your device’s fingerprint, face or PIN check.'; $('whatl').hidden = false;
+  if (k === 'new') try { $('what').value = dec(from64(v)); const t = /<title>([^<]{1,60})/i.exec($('what').value)?.[1]; if (t) { $('whatl').hidden = true; $('about').textContent = 'Locking “' + t.trim() + '”. You get one URL back, and it opens with your fingerprint, face or PIN.'; } history.replaceState(null, '', location.pathname); } catch { say('The app did not arrive in one piece. Paste it here instead.', 1); }
+}
+addEventListener('hashchange', route); route();
+</script>
+</body>
+</html>

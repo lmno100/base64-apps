@@ -1,0 +1,48 @@
+<!DOCTYPE html><title>Same-link pong</title><meta name=viewport content="width=device-width">
+<style>body{margin:0;background:#ff6bb0;font:700 17px system-ui;text-align:center}canvas{width:min(96vw,150vh);max-width:900px;margin:10px 0;border:3px solid;box-shadow:8px 8px #000;box-sizing:border-box;touch-action:none}button{font:inherit;padding:12px;border:2px solid;background:#fff}</style>
+<p id=m></p><canvas id=c width=800 height=500></canvas><br><button id=b>Two players, one keyboard</button>
+<script>
+{
+// Everyone holding the same URL lands in the same room. Add #anything to the end for a private one.
+// Add ~ws://address after that to use your own relay.
+let U=location.href.split('~'),room=5381,ws,pc,dc,host=1,duo=0,seq=0,A,
+x=c.getContext('2d'),me=250,L=250,R=250,q=[400,250,300,120],sc=[0,0],keys={},last=0,dir=1,rest=1,heard=0,
+say=t=>m.textContent=t,rnd=()=>Math.random().toString(36).slice(2),
+send=(type,dst,payload)=>ws.readyState==1&&ws.send(JSON.stringify({type,dst,payload})),
+live=()=>dc&&dc.readyState=='open',
+again=t=>{let s=++seq;setTimeout(()=>s==seq&&join(),t)},
+end=()=>{seq++;if(ws){ws.onclose=null;ws.close()}if(pc)pc.close();pc=dc=ws=0},
+wire=d=>{dc=d;d.onopen=()=>{heard=performance.now();seq++;ws.onclose=null;ws.close();sc=[0,0];q=[400,250,300,120];rest=1;say(host?'Live. You are on the left.':'Live. You are on the right.')};
+ d.onmessage=e=>{heard=performance.now();let v=JSON.parse(e.data);if(host)R=v;else[q[0],q[1],L,sc[0],sc[1]]=v};d.onclose=()=>join()},
+peer=()=>{pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});pc.onconnectionstatechange=()=>pc&&pc.connectionState=='failed'&&join()},
+ready=()=>new Promise(r=>{let p=pc;p.onicegatheringstatechange=()=>p.iceGatheringState=='complete'&&r();setTimeout(r,2e3)}),
+join=as=>{end();host=!as;let id='room-'+room,t=0;say('Practice. Open this same link on another device to play live.');
+ try{ws=new WebSocket((U[1]||'wss://0.peerjs.com/peerjs')+'?key=peerjs&id='+(as?id+rnd():id)+'&token='+rnd())}catch{return say('This page may not use the network, so practice only.')}
+ let w=ws;w.onclose=()=>{if(w==ws){say('No relay reached. Practice mode, trying again.');again(4e3)}};
+ w.onmessage=async e=>{let v=JSON.parse(e.data),y=v.type;if(w!=ws)return;
+  if(y=='ID-TAKEN'){w.onclose=null;join(1)}
+  if(y=='OPEN'){t=setInterval(()=>w.readyState==1?send('HEARTBEAT'):clearInterval(t),5e3);
+   if(as){say('Player found, connecting.');peer();wire(pc.createDataChannel('p',{ordered:false,maxRetransmits:0}));await pc.setLocalDescription();await ready();send('OFFER',id,pc.localDescription);again(12e3)}}
+  if(y=='OFFER'&&!pc){peer();say('Player found, connecting.');pc.ondatachannel=e=>wire(e.channel);await pc.setRemoteDescription(v.payload);await pc.setLocalDescription();await ready();send('ANSWER',v.src,pc.localDescription);again(12e3)}
+  if(y=='ANSWER')pc.setRemoteDescription(v.payload)}},
+beep=f=>{if(!A)return;let o=A.createOscillator(),g=A.createGain();o.type='square';o.frequency.value=f;g.gain.value=.06;o.connect(g).connect(A.destination);o.start();o.stop(A.currentTime+.05)},
+lim=v=>Math.max(50,Math.min(450,v)),
+loop=t=>{requestAnimationFrame(loop);let s=Math.min(.04,(t-last)/1e3);last=t;
+ let k=keys,v=(k.s||k.S||!duo&&k.ArrowDown?1:0)-(k.w||k.W||!duo&&k.ArrowUp?1:0);me=lim(me+v*520*s);
+ let on=live();if(on&&t-heard>4e3){join();on=0}if(host||!on){L=me;
+  if(duo)R=lim(R+((k.ArrowDown?1:0)-(k.ArrowUp?1:0))*520*s);else if(!on)R=lim(R+Math.max(-230*s,Math.min(230*s,q[1]-R)));
+  if(rest>0)rest-=s;else{q[0]+=q[2]*s;q[1]+=q[3]*s;if(q[1]<10&&q[3]<0||q[1]>490&&q[3]>0)q[3]*=-1;
+   for(let[a,p,d]of[[34,L,1],[766,R,-1]])if(q[2]*d<0&&(a-q[0])*d>-4&&(a-q[0])*d<20&&Math.abs(q[1]-p)<60){q[2]*=-1.06;q[3]=(q[1]-p)*8;q[2]=Math.max(-900,Math.min(900,q[2]))}
+   if(q[0]<-20||q[0]>820){sc[q[0]<0?1:0]++;q=[400,250,q[0]<0?300:-300,Math.random()*300-150];rest=.8}}
+  if(on)dc.send(JSON.stringify([q[0]|0,q[1]|0,L|0,...sc]))}else{R=me;dc.send(R|0)}
+ let n=Math.sign(q[0]-(loop.p||0));if(n&&n!=dir){dir=n;beep(q[0]>300&&q[0]<500?180:520)}loop.p=q[0];
+ x.fillStyle='#14142b';x.fillRect(0,0,800,500);x.fillStyle='#fff3';for(let i=10;i<500;i+=40)x.fillRect(397,i,6,20);
+ x.font='900 90px system-ui';x.textAlign='center';x.fillText(sc[0],250,110);x.fillText(sc[1],550,110);
+ x.fillStyle='#ffcf24';x.fillRect(16,L-50,14,100);x.fillStyle='#3ddc97';x.fillRect(770,R-50,14,100);x.fillStyle='#fff';x.fillRect(q[0]-10,q[1]-10,20,20)};
+for(let h of U[0])room=(room*33^h.charCodeAt())>>>0;
+c.onpointermove=e=>{let r=c.getBoundingClientRect(),y=lim((e.clientY-r.top)/r.height*500);if(duo&&e.clientX>r.left+r.width/2)R=y;else me=y};
+onpointerdown=onkeydown=e=>{A||=new AudioContext;if(e.key){keys[e.key]=1;if(/Arrow/.test(e.key))e.preventDefault()}};onkeyup=e=>keys[e.key]=0;
+b.onclick=()=>{b.blur();duo=!duo;sc=[0,0];b.textContent=duo?'Play live instead':'Two players, one keyboard';if(duo){end();host=1;say('Left: W and S. Right: arrow keys. Or touch each half.')}else join()};
+join();requestAnimationFrame(loop)
+}
+</script>

@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "URL app builder",
+  "short_name": "URL apps",
+  "description": "Make small web apps that live inside one link.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3d5afe",
+  "theme_color": "#3d5afe",
+  "categories": ["developer", "utilities", "games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Falling blocks", "url": "apps/blocks.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Same-link pong", "url": "apps/pong.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Starscii", "url": "apps/starscii.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Test bench", "url": "apps/test-bench.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "file_handlers": [{ "action": "./", "accept": { "text/html": [".html", ".htm"] } }]
+}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>Test bench</title><meta name="viewport" content="width=device-width">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#3ddc97;color:#000;font:500 16px/1.4 system-ui,sans-serif}
+header,main{max-width:1200px;margin:auto;padding:16px}
+h1{font-size:36px;line-height:1.05;margin:0 0 8px}h2{font-size:18px;margin:0}
+p{margin:0}
+button{font:700 16px system-ui;min-height:44px;padding:0 14px;border:2px solid #000;border-radius:6px;background:#fff;color:#000;cursor:pointer}
+button.go{background:#ffcf24}:focus-visible{outline:3px solid #3d5afe;outline-offset:2px}
+#mode{border:3px solid #000;border-radius:8px;padding:12px;margin:12px 0;background:#fff;max-width:75ch}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+article{background:#fff;border:3px solid #000;border-radius:8px;padding:12px;display:grid;gap:10px;align-content:start}
+article>div:first-child{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.st{font-weight:700;border:2px solid #000;border-radius:6px;padding:1px 8px;white-space:nowrap}
+.ok{background:#3ddc97}.no{background:#ff8a70}.na{background:#ddd}.run{background:#ffcf24}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 ui-monospace,monospace;max-height:220px;overflow:auto}
+canvas,video{width:100%;display:block;border:2px solid #000;border-radius:4px;background:#14142b}
+#pad{touch-action:none;height:220px}
+#dead{position:fixed;inset:0;border:0;border-radius:0;width:100%;height:100%;z-index:9;color:#777}[hidden]{display:none!important}
+textarea{width:100%;height:160px;font:13px ui-monospace,monospace;border:2px solid #000}
+</style>
+<header><h1>Test bench</h1><p>Checks what this device and browser can do.</p><div id="mode"></div>
+<div class="row"><button class="go" id="all">Run the quick tests</button><button id="copy">Copy report</button></div><textarea id="rep" hidden aria-label="Report"></textarea></header>
+<main id="m"></main><button id="dead" hidden aria-label="Next colour"></button>
+<script>
+{
+const $=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e},N=navigator,cards=[],wait=t=>new Promise(r=>setTimeout(r,t)),secure=isSecureContext;
+document.getElementById('mode').textContent=secure?'Secure page: every test can ask for its sensor.':'Locked page: it was opened from a data: link or a plain file, so the browser hides the camera, microphone, location and most sensors. Host this same file on https to unlock them.';
+class Missing extends Error{}
+const need=(v,why)=>{if(!v)throw new Missing(why||(secure?'This browser does not have it.':'Hidden until this page is on https.'));return v};
+// auto: safe to run without asking. run(box, log) returns text, or throws.
+const test=(name,auto,btn,run)=>{const st=$('span',{className:'st na',textContent:'Not run'}),out=$('pre'),box=$('div'),a=$('article',{},$('div',{},$('h2',{textContent:name}),st));
+ const c={name,auto,state:'Not run',text:'',async go(){set('Running','run');out.textContent='';box.textContent='';try{c.text=await run(box,t=>{c.text=out.textContent=t})||c.text;out.textContent=c.text;set('Works','ok')}catch(e){c.text=out.textContent=e instanceof Missing?e.message:(e.name+': '+e.message);set(e instanceof Missing?(secure||/^This browser has no/.test(e.message)?'Missing':'Locked'):/NotAllowed|Security/.test(e.name)?'Blocked':'Failed',e instanceof Missing?'na':'no')}}};
+ const set=(t,k)=>{c.state=st.textContent=t;st.className='st '+k};
+ if(btn){const b=$('button',{textContent:btn});b.onclick=c.go;a.append(b)}a.append(box,out);document.getElementById('m').append(a);cards.push(c)};
+const mq=q=>matchMedia(q).matches;
+
+test('Screen',1,'',async()=>{let n=0,t0=performance.now();await new Promise(r=>{const f=()=>++n<40?requestAnimationFrame(f):r();f()});const hz=39e3/(performance.now()-t0);
+ return`Screen ${screen.width} x ${screen.height}, window ${innerWidth} x ${innerHeight}\nPixel ratio ${devicePixelRatio}, colour depth ${screen.colorDepth} bit\nRefresh about ${hz.toFixed(0)} Hz\nWide colour ${mq('(color-gamut:p3)')}, HDR ${mq('(dynamic-range:high)')}\nOrientation ${screen.orientation?.type||'unknown'}\nDark mode ${mq('(prefers-color-scheme:dark)')}, reduced motion ${mq('(prefers-reduced-motion:reduce)')}`});
+test('Browser and processor',1,'',async()=>{let k=0;const t=performance.now();while(performance.now()-t<120)for(let i=0;i<1e4;i++)k+=Math.sqrt(i);const ops=k/1e8;
+ return`${N.userAgent}\nThreads ${N.hardwareConcurrency||'?'}, memory ${N.deviceMemory?'at least '+N.deviceMemory+' GB':'not told'}\nSpeed score ${ops.toFixed(0)} (compare devices, higher is faster)\nLanguages ${N.languages}\nTime zone ${Intl.DateTimeFormat().resolvedOptions().timeZone}`});
+test('Graphics',1,'',()=>{const g=need(document.createElement('canvas').getContext('webgl2')||document.createElement('canvas').getContext('webgl'),'No WebGL.'),d=g.getExtension('WEBGL_debug_renderer_info');return`${g.getParameter(g.VERSION)}\n${g.getParameter(d?d.UNMASKED_RENDERER_WEBGL:g.RENDERER)}\nLargest texture ${g.getParameter(g.MAX_TEXTURE_SIZE)}\nWebGPU ${N.gpu?'present':'not offered'}`});
+test('Network',1,'',()=>{const c=N.connection;return`Online ${N.onLine}\n${c?`Type ${c.effectiveType}, about ${c.downlink} Mb/s, ${c.rtt} ms\nData saver ${c.saveData}`:'This browser does not tell pages its speed.'}\nWebRTC ${!!window.RTCPeerConnection}, WebSocket ${!!window.WebSocket}`});
+test('Audio and video formats',1,'',()=>{const v=document.createElement('video'),R=window.MediaRecorder;return'Plays\n'+[['H.264','video/mp4;codecs=avc1.42E01E'],['HEVC','video/mp4;codecs=hvc1.1.6.L93.B0'],['VP9','video/webm;codecs=vp9'],['AV1','video/mp4;codecs=av01.0.05M.08'],['AAC','audio/mp4;codecs=mp4a.40.2'],['Opus','audio/webm;codecs=opus'],['FLAC','audio/flac']].map(([n,t])=>`  ${n} ${v.canPlayType(t)||'no'}`).join('\n')+'\nRecords\n'+(R?['video/mp4;codecs=avc1.42E028,mp4a.40.2','video/webm;codecs=vp9,opus','audio/mp4','audio/webm'].filter(t=>R.isTypeSupported(t)).map(t=>'  '+t).join('\n'):'  nothing')});
+test('Storage',1,'',async()=>{let l;try{localStorage.t=1;delete localStorage.t;l='yes'}catch{l='blocked'}const e=await N.storage?.estimate?.().catch(()=>0);return`Local storage ${l}\nCookies ${N.cookieEnabled}\n${e?`Quota ${(e.quota/1e9).toFixed(1)} GB, used ${(e.usage/1e6).toFixed(1)} MB`:'Quota not told'}`});
+test('Battery',1,'',async()=>{need(N.getBattery);const b=await N.getBattery();return`${Math.round(b.level*100)}%, ${b.charging?'charging':'on battery'}`});
+
+test('Touch and pointer',0,'Clear the pad',(box,log)=>{const c=$('canvas',{id:'pad',width:640,height:440}),g=c.getContext('2d'),on=new Map();let most=0;box.append(c);g.fillStyle='#fff';g.font='24px system-ui';g.fillText('Draw here with every finger',20,40);
+ const up=e=>on.delete(e.pointerId);c.onpointerup=c.onpointercancel=up;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);on.set(e.pointerId,1);c.onpointermove(e)};
+ c.onpointermove=e=>{const r=c.getBoundingClientRect(),s=(e.getCoalescedEvents?.()||[]);for(const q of s.length?s:[e]){const x=(q.clientX-r.left)/r.width*640,y=(q.clientY-r.top)/r.height*440;g.fillStyle=`hsl(${e.pointerId*67%360} 90% 60%)`;g.beginPath();g.arc(x,y,on.size?6+q.pressure*22:3,0,7);g.fill()}most=Math.max(most,on.size);log(`${e.pointerType}, ${on.size} down, most at once ${most}\nPressure ${e.pressure.toFixed(2)}, tilt ${e.tiltX}, ${e.tiltY}\nThe device reports ${N.maxTouchPoints} touch points`)};
+ return`The device reports ${N.maxTouchPoints} touch points`});
+test('Keyboard',0,'Start listening',(box,log)=>{const seen=new Set;onkeydown=e=>{seen.add(e.code);log(`Last key ${JSON.stringify(e.key)}, code ${e.code}${e.repeat?', repeating':''}\n${seen.size} different keys: ${[...seen].join(' ')}`)};return'Press some keys.'});
+test('Dead pixels',0,'Fill the screen',async()=>{const d=document.getElementById('dead'),C=['#f00','#0f0','#00f','#fff','#000','#808080'];let i=0;d.hidden=false;d.textContent='Tap to change colour';d.style.background=C[0];d.requestFullscreen?.().catch(()=>{});d.focus();await new Promise(r=>d.onclick=()=>{d.textContent='';if(++i<C.length)d.style.background=C[i];else r()});d.hidden=true;if(document.fullscreenElement)document.exitFullscreen();return'You looked at six solid colours. A dot that stays the same is a dead or stuck pixel.'});
+test('Speakers',0,'Play left, right, sweep',async(b,log)=>{const A=new AudioContext;await A.resume();const o=A.createOscillator(),p=A.createStereoPanner(),g=A.createGain();g.gain.value=.2;o.connect(p).connect(g).connect(A.destination);o.frequency.value=440;p.pan.value=-1;o.start();log('Left');await wait(900);p.pan.value=1;log('Right');await wait(900);p.pan.value=0;log('Sweep, 60 Hz to 14 kHz');o.frequency.setValueAtTime(60,A.currentTime);o.frequency.exponentialRampToValueAtTime(14e3,A.currentTime+4);await wait(4e3);o.stop();const r=`Sample rate ${A.sampleRate} Hz, delay ${((A.baseLatency||0)*1e3).toFixed(0)} ms, ${A.destination.maxChannelCount} channels`;A.close();return r});
+test('Vibration',0,'Buzz',()=>{need(N.vibrate,'This browser has no vibration.');return N.vibrate([120,80,120,80,400])?'Sent short, short, long. Phones buzz; computers accept it and stay still.':'The browser refused.'});
+test('Microphone',0,'Listen for 6 seconds',async(box,log)=>{const s=await need(N.mediaDevices).getUserMedia({audio:true}),A=new AudioContext,n=A.createAnalyser(),c=$('canvas',{width:600,height:140}),g=c.getContext('2d'),d=new Float32Array(1024);n.fftSize=1024;A.createMediaStreamSource(s).connect(n);box.append(c);let peak=0;const t0=performance.now();
+ while(performance.now()-t0<6e3){await new Promise(requestAnimationFrame);n.getFloatTimeDomainData(d);g.fillStyle='#14142b';g.fillRect(0,0,600,140);g.strokeStyle='#ffcf24';g.lineWidth=3;g.beginPath();d.forEach((v,i)=>{g.lineTo(i*600/1024,70-v*68);peak=Math.max(peak,Math.abs(v))});g.stroke();log(`Loudest so far ${(peak*100).toFixed(0)}%`)}
+ const l=s.getAudioTracks()[0].label;s.getTracks().forEach(t=>t.stop());A.close();return`${l||'Microphone'}\nLoudest ${(peak*100).toFixed(0)}%${peak<.01?'. That is silence, check that it is not muted.':''}`});
+let facing='user';
+test('Cameras',0,'Open, then switch',async box=>{const s=await need(N.mediaDevices).getUserMedia({video:{facingMode:facing,width:{ideal:4096}}});facing=facing==='user'?'environment':'user';const v=$('video',{srcObject:s,muted:true,playsInline:true});box.append(v);await v.play();const q=s.getVideoTracks()[0],k=q.getSettings(),all=(await N.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'),b=$('button',{textContent:'Stop the camera',onclick:()=>{s.getTracks().forEach(t=>t.stop());b.remove();v.remove()}});box.append(b);return`${q.label}\n${k.width} x ${k.height} at ${Math.round(k.frameRate)} frames a second\n${all.length} found: ${all.map(d=>d.label||'unnamed').join(', ')}`});
+test('Motion and tilt',0,'Start',async(box,log)=>{const D=need(window.DeviceMotionEvent);if(D.requestPermission&&await D.requestPermission()!=='granted')throw new Missing('You said no to motion.');const c=$('canvas',{width:300,height:150}),g=c.getContext('2d');box.append(c);let n=0,tilt='';
+ addEventListener('deviceorientation',e=>{if(e.beta!==null)tilt=`Heading ${e.alpha?.toFixed(0)}, tilt ${e.beta.toFixed(0)}, ${e.gamma.toFixed(0)} degrees`});
+ ondevicemotion=e=>{const a=e.accelerationIncludingGravity,r=e.rotationRate;if(!a||a.x===null)return;n++;g.fillStyle='#14142b';g.fillRect(0,0,300,150);g.strokeStyle='#fff';g.beginPath();g.arc(150,75,26,0,7);g.stroke();g.fillStyle='#ffcf24';g.beginPath();g.arc(150-a.x*7,75+a.y*7,18,0,7);g.fill();log(`Acceleration ${a.x.toFixed(1)}, ${a.y.toFixed(1)}, ${a.z.toFixed(1)} m/s2\n${r?`Spin ${[r.alpha,r.beta,r.gamma].map(v=>(v||0).toFixed(0))} degrees/s\n`:''}${tilt}\n${n} readings`)};
+ await wait(1500);if(!n)throw new Missing(secure?'No readings came in. Most computers have no motion sensor.':'Hidden until this page is on https.')});
+test('Location',0,'Find me',async()=>{const p=await new Promise((r,j)=>need(secure&&N.geolocation).getCurrentPosition(r,e=>j(Object.assign(new Error(e.message),{name:e.code===1?'NotAllowedError':'LocationError'})),{enableHighAccuracy:true,timeout:15e3})),c=p.coords;return`${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}\nAccurate to ${Math.round(c.accuracy)} m\nAltitude ${c.altitude===null?'not given':Math.round(c.altitude)+' m'}`});
+test('Game controller',0,'Look for 10 seconds',async(b,log)=>{need(N.getGamepads);let hit='';for(const t=performance.now();performance.now()-t<1e4;){await new Promise(requestAnimationFrame);const g=[...N.getGamepads()].find(Boolean);log(hit=g?`${g.id}\nButtons ${g.buttons.map((b,i)=>b.pressed?i:'').filter(String).join(' ')||'none pressed'}\nSticks ${g.axes.map(v=>v.toFixed(2)).join(' ')}`:hit||'Press any button on the controller.')}if(!/Buttons/.test(hit))throw new Missing('No controller spoke up.')});
+test('MIDI',0,'List devices',async()=>{const m=await need(N.requestMIDIAccess).call(N);return[...m.inputs.values()].map(i=>'In '+i.name).concat([...m.outputs.values()].map(o=>'Out '+o.name)).join('\n')||'MIDI works, nothing is plugged in.'});
+for(const[n,k,f]of[['Bluetooth','bluetooth',b=>b.requestDevice({acceptAllDevices:true}).then(d=>d.name||d.id)],['USB','usb',u=>u.requestDevice({filters:[]}).then(d=>`${d.manufacturerName||''} ${d.productName||''} ${d.vendorId.toString(16)}:${d.productId.toString(16)}`)],['Serial port','serial',s=>s.requestPort().then(p=>JSON.stringify(p.getInfo()))]])test(n,0,'Pick a device',async()=>{try{return'Picked '+await f(need(N[k]))}catch(e){if(e.name==='NotFoundError')return n+' works. No device was picked.';throw e}});
+test('NFC',0,'Read a tag',async(b,log)=>{const R=new(need(window.NDEFReader));await R.scan();log('Hold a tag to the phone.');return await new Promise((r,j)=>{R.onreading=e=>r(`Tag ${e.serialNumber}, ${e.message.records.length} records`);setTimeout(()=>r('NFC is listening. No tag came near in 10 seconds.'),1e4)})});
+
+document.getElementById('all').onclick=async()=>{for(const c of cards)if(c.auto)await c.go()};
+document.getElementById('copy').onclick=async()=>{const r=document.getElementById('rep');r.value=`Test bench, ${new Date().toISOString()}\nSecure page ${secure}\n\n`+cards.map(c=>`${c.name}: ${c.state}${c.text?'\n  '+c.text.replace(/\n/g,'\n  '):''}`).join('\n');r.hidden=false;r.select();try{await N.clipboard.writeText(r.value)}catch{document.execCommand('copy')}};
+document.getElementById('all').click();
+}
+</script></html>

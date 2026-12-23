@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>URL app builder</title>
+<meta name="claude:search" content="URL app builder packs a small HTML app into one base64 data URL, and into a QR code when it fits. Pick an app from the library, edit the code beside a live preview, then copy the URL or lock it with a master PIN, fingerprint or face. It comes with falling blocks, live two player pong, a device test bench, a biometric lock and Starscii. Blue page, white panels, thick black outlines. Also: data URI generator, QR code maker, HTML playground.">
+<!--pwa--><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png"><meta name="theme-color" content="#3d5afe"><meta name="apple-mobile-web-app-title" content="URL apps"><!--/pwa-->
+<style>
+:root{color-scheme:light;--blue:#3d5afe;--sun:#ffcf24;--pink:#ff6bb0;--mint:#3ddc97;--night:#14142b;--ui:system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--blue);color:#000;font:500 16px/1.45 var(--ui);overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:26px;line-height:1.05;letter-spacing:-.03em;font-weight:900}h2{font-size:22px;line-height:1.1;letter-spacing:-.02em;font-weight:900}
+button,.btn{font:700 16px/1.15 var(--ui);color:#000;background:#fff;border:2px solid #000;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+button:hover,.btn:hover{background:var(--sun)}.go{background:var(--pink)}button:disabled,.btn[aria-disabled=true]{opacity:.45;cursor:default;pointer-events:none}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+input[type=text],input[type=url],input[type=password]{font:500 16px var(--ui);min-height:44px;width:100%;border:2px solid #000;border-radius:6px;padding:0 12px;background:#fff;color:#000}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.box{background:#fff;border:3px solid #000;border-radius:8px;overflow:hidden}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template:"head head head" auto "lib code view" minmax(0,1fr) "dock dock dock" auto/232px minmax(0,1.1fr) minmax(0,1fr);gap:12px;height:100dvh;min-height:560px;padding:12px;max-width:1800px;margin:auto}
+header{grid-area:head;display:flex;align-items:center;gap:8px 16px;color:#fff}header h1{flex:1}
+#side{grid-area:lib;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
+#side p{color:#fff;font-weight:700;padding:8px 2px 0}#side p:first-child{padding-top:0}
+#side button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;min-height:56px;padding:6px 10px;text-align:left;justify-content:stretch;white-space:normal;flex:none}
+#side small{font-weight:500;font-size:14px;grid-column:1}#side em{grid-area:1/2/3/3;font-style:normal;font-size:13px;border:2px solid #000;border-radius:5px;padding:1px 6px;background:var(--mint);align-self:center}
+#side [aria-pressed=true]{background:var(--sun)}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr) auto}.bar{display:flex;gap:8px;padding:8px;border-bottom:3px solid #000;align-items:center}
+#p-code{grid-area:code}#p-view{grid-area:view}
+#code{display:block;width:100%;height:100%;border:0;margin:0;padding:12px;background:var(--night);color:#f3f1ff;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:none;tab-size:2;white-space:pre;overflow:auto}#code:focus-visible{outline-offset:-4px}
+#note{padding:0 4px;flex:1;font-size:15px;line-height:1.3;max-height:3.9em;overflow:auto}
+#frame{display:block;width:100%;height:100%;border:0;background:#fff}
+#log{margin:0;padding:8px 12px;border-top:3px solid #000;background:#ffd9d1;font:14px/1.4 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:auto}
+#dock{grid-area:dock;display:flex;align-items:center;gap:10px 20px;padding:10px 12px;overflow:visible}
+#gauge{flex:1 1 260px}#gauge div:first-child{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}#size{font-weight:900;font-size:20px;letter-spacing:-.02em}
+#meter{height:16px;border:2px solid #000;border-radius:4px;overflow:hidden;background:#fff;margin-top:4px}#fill{height:100%;background:var(--mint);transform-origin:left;transform:scaleX(0);transition:transform .25s}#fill.over{background:var(--pink)}
+#tabs{display:none}
+#toast{position:fixed;border:0;margin:0;left:50%;bottom:100px;transform:translateX(-50%);background:#000;color:#fff;border-radius:6px;padding:10px 16px;font-weight:700;z-index:5;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .15s}#toast.on{opacity:1}
+dialog{border:3px solid #000;border-radius:8px;box-shadow:8px 8px 0 #000;padding:20px;width:min(520px,calc(100vw - 32px));color:#000;background:#fff;max-height:calc(100dvh - 32px);overflow:auto}dialog::backdrop{background:rgb(0 0 0/.6)}
+dialog[open]{display:grid;gap:14px}dialog .top{display:flex;justify-content:space-between;align-items:start;gap:12px}dialog label.f{display:grid;gap:6px;font-weight:700}dialog textarea[readonly]{background:#fff}dialog hr{border:0;border-top:2px solid #000;width:100%;margin:4px 0}
+#pinurl{width:100%;height:88px;font:13px/1.4 ui-monospace,monospace;border:2px solid #000;border-radius:6px;padding:8px;overflow-wrap:anywhere;resize:vertical}#pin{font-size:20px}summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.qr svg{display:block;width:100%;max-width:440px;margin:auto}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--blue);flex:none}
+@media(max-width:1000px){
+ #app{grid-template:"head" auto "lib" auto "tabs" auto "code" minmax(0,1fr) "dock" auto/minmax(0,1fr);gap:10px}
+ #side{flex-direction:row;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}#side p{display:none}#side button{width:190px}
+ #tabs{grid-area:tabs;display:grid;grid-template-columns:1fr 1fr;gap:8px}#tabs [aria-pressed=true]{background:var(--sun)}
+ #p-view{grid-area:code}#app[data-tab=view] #p-code,#app[data-tab=code] #p-view{visibility:hidden}
+ #dock{flex-wrap:wrap}#gauge{flex-basis:100%}#dock .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}#dock .row button{padding:0 6px}#copy{grid-column:1/-1;grid-row:1}
+}
+@media(max-width:480px){header h1{font-size:19px}header{gap:6px}header button{padding:0 10px}}
+</style>
+<div id="app" data-tab="view">
+  <header><h1>URL app builder</h1><button id="update" class="go" hidden>Update</button><button id="install" class="go" hidden>Install</button><button id="new">New</button><button id="bring">Open</button></header>
+  <nav id="side" aria-label="Library"></nav>
+  <div id="tabs"><button data-t="view">Preview</button><button data-t="code">Code</button></div>
+  <section class="box pane" id="p-code" aria-label="Code">
+    <div class="bar"><input type="text" id="name" aria-label="App name" maxlength="60"><button id="save">Save</button><button id="undo" hidden>Reset</button><button id="del" hidden>Delete</button></div>
+    <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="HTML code"></textarea>
+  </section>
+  <section class="box pane" id="p-view" aria-label="Preview">
+    <div class="bar"><p id="note"></p><a class="btn" id="big" target="_blank" hidden>Full page</a><button id="run">Run</button></div>
+    <iframe id="frame" title="App preview" sandbox="allow-scripts allow-forms allow-pointer-lock allow-modals allow-downloads" allow="camera; microphone; geolocation; accelerometer; gyroscope; magnetometer; gamepad; midi; fullscreen"></iframe>
+    <pre id="log" role="log" hidden></pre>
+  </section>
+  <section class="box" id="dock" aria-label="Finished URL">
+    <div id="gauge"><div><span id="size">Packing</span><span id="fit"></span></div><div id="meter"><div id="fill"></div></div></div>
+    <div class="row"><button id="b-lock">Lock</button><button id="b-qr">QR code</button><button id="b-file">Options</button><button id="copy" class="go">Copy URL</button></div>
+  </section>
+</div>
+<div id="toast" role="status"></div>
+
+<dialog id="d-qr" aria-labelledby="t1"><div class="top"><h2 id="t1">QR code</h2><button data-x>Close</button></div>
+  <div class="qr" id="qr"></div><p id="qrtext"></p><div class="row" id="qrsave"><button id="qpng">Save PNG</button><button id="qsvg">Save SVG</button></div><hr>
+  <form id="wf" class="row"><label class="f" style="width:100%">Or make one for a web address<input type="url" id="win" placeholder="https://" required></label><button>Make QR</button></form></dialog>
+<dialog id="d-file" aria-labelledby="t2"><div class="top"><h2 id="t2">Options</h2><button data-x>Close</button></div>
+  <label class="f">Room name<input type="text" id="room" maxlength="40" placeholder="Such as friday-night"></label><p>For live apps such as pong. It goes on the end of the URL, and only people with the same whole URL meet.</p>
+  <label class="chk"><input type="checkbox" id="trim">Trim indentation and comment lines before packing</label><hr>
+  <div class="row"><button id="dtxt">Save URL as .txt</button><button id="dhtml">Save page as .html</button></div></dialog>
+<dialog id="d-open" aria-labelledby="t3"><div class="top"><h2 id="t3">Open an app</h2><button data-x>Close</button></div>
+  <label class="btn" for="open">Choose a file</label><input class="sr" type="file" id="open" accept=".html,.htm,.txt"><hr>
+  <form id="un"><label class="f">Or paste a data: URL<input type="text" id="unin" placeholder="data:text/html;base64," required></label><p style="margin:10px 0">It opens as code and does not run, so you can read it before you trust it.</p><button>Unpack</button></form></dialog>
+<dialog id="d-lock" aria-labelledby="t4"><div class="top"><h2 id="t4">Lock this app</h2><button data-x>Close</button></div>
+  <form id="pinf" style="display:grid;gap:10px"><label class="f">Master PIN<input type="password" id="pin" autocomplete="off" placeholder="Digits, or a phrase"></label>
+    <label class="chk" style="min-height:32px"><input type="checkbox" id="seepin">Show PIN</label>
+    <p id="pinhelp"></p><button class="go" id="dopin">Lock the URL</button></form>
+  <div id="pinout" hidden style="display:grid;gap:10px"><p id="pinsize"></p><textarea id="pinurl" readonly aria-label="Locked URL"></textarea><div class="row"><button id="pincopy" class="go">Copy locked URL</button><button id="pinsave">Save as .txt</button><button id="pintest">Test it here</button></div></div>
+  <hr><details id="bio"><summary>Use fingerprint or face instead</summary><div style="display:grid;gap:12px;margin-top:12px">
+  <p>The URL goes out to an unlock page that you host, your device checks you, and the app starts.</p>
+  <label class="f">Your unlock page<input type="url" id="gate" placeholder="https://you.github.io/base64-apps/unlock.html"></label>
+  <p id="gatehelp"></p><a class="btn" id="golock" target="_blank" rel="noopener">Set up the lock</a></div></details></dialog>
+
+<dialog id="d-ios" aria-labelledby="t5"><div class="top"><h2 id="t5">Install on iPhone or iPad</h2><button data-x>Close</button></div>
+  <p>Tap the Share button in your browser, then Add to Home Screen.</p><p>The installed app keeps its own storage. Save any app you made here as .html first, then open it there.</p></dialog>
+
+<script type="module">
+/*__LIB__*/
+const APPS = /*__APPS__*/[];
+const $ = i => document.getElementById(i), KEY = 'url-app-builder';
+const recall = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+let cur = null, out = null, timer, saver, dl = null, turn = 0, hush, mine = recall(KEY, []), drafts = recall(KEY + '-drafts', {});
+if (!Array.isArray(mine)) mine = []; if (!drafts || typeof drafts !== 'object') drafts = {};
+const say = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(hush); hush = setTimeout(() => $('toast').classList.remove('on'), 3500); };
+const tab = t => { $('app').dataset.tab = t; for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.t === t); };
+
+// ---------- the unlock page's address
+const local = /^https?:$/.test(location.protocol) && isSecureContext && !window.claude && !/claude/.test(location.hostname);
+$('gate').value = recall(KEY + '-gate', '') || (local ? new URL('unlock.html', location.href.split('#')[0]).href : '');
+const gate = () => { let u; try { u = new URL($('gate').value.trim()); } catch { return ''; } if (u.protocol !== 'https:' && !(u.protocol === 'http:' && u.hostname === 'localhost')) return ''; u.hash = u.search = ''; if (u.pathname.endsWith('/')) u.pathname += 'unlock.html'; return u.href; };
+const source = () => $('code').value.replace('__GATE__', gate);
+
+// ---------- library
+function library() {
+  const side = $('side'), at = side.scrollLeft; side.textContent = '';
+  for (const [title, list] of [['Library', APPS], ['Yours', mine]]) {
+    if (!list.length) continue; const h = document.createElement('p'); h.textContent = title; side.append(h);
+    for (const a of list) {
+      const b = document.createElement('button'), n = document.createElement('span'), s = document.createElement('small'); n.textContent = a.name;
+      s.textContent = drafts[a.id] !== undefined ? 'Edited' : (a.length || 0).toLocaleString('en') + ' characters'; b.append(n, s);
+      if (a.length && a.length <= QR_LIMIT) { const q = document.createElement('em'); q.textContent = 'QR'; q.title = 'Fits one QR code'; b.append(q); }
+      b.setAttribute('aria-pressed', cur?.id === a.id); b.onclick = () => { flush(); load(a); }; side.append(b);
+    }
+  }
+  side.scrollLeft = at;
+}
+const builtin = () => local && APPS.includes(cur) && cur.id !== 'lock' && $('code').value === cur.html;
+const known = () => cur && (APPS.includes(cur) || mine.includes(cur));
+function flush() { // keep unsaved edits, so switching apps never loses work
+  clearTimeout(saver); if (!known()) return; const v = $('code').value; if (v === cur.html) delete drafts[cur.id]; else drafts[cur.id] = v; keep(KEY + '-drafts', drafts);
+}
+function buttons() { $('undo').hidden = !known() || $('code').value === cur.html; $('del').hidden = !mine.includes(cur); $('big').hidden = !builtin(); if (builtin()) $('big').href = 'apps/' + cur.id + '.html'; }
+function load(a, go = true) {
+  cur = a; $('name').value = a.name; $('code').value = drafts[a.id] ?? a.html; $('code').scrollTop = $('code').scrollLeft = 0; $('note').textContent = a.note || a.name; buttons(); library(); build();
+  if (go) run(); else { turn++; $('frame').srcdoc = ''; $('log').hidden = true; }
+  $('side').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+const loose = (name, html, note, go) => { flush(); load({ id: 'loose', name, html, note }, go); };
+
+// ---------- preview
+function run() {
+  if (cur) $('note').textContent = cur.note || cur.name;
+  $('log').hidden = true; $('log').textContent = ''; const t = ++turn;
+  const spy = `<script>{const s=t=>parent.postMessage({spy:${t},t:String(t)},'*');addEventListener('error',e=>s(e.message+(e.lineno?', line '+e.lineno:'')));addEventListener('unhandledrejection',e=>s(e.reason));const c=console.error;console.error=(...a)=>{s(a.join(' '));c(...a)}}<\/script>`;
+  const h = source(), m = /^\s*<!doctype[^>]*>/i.exec(h); $('frame').srcdoc = m ? m[0] + spy + h.slice(m[0].length) : spy + h; // same line, so line numbers still match
+}
+addEventListener('message', e => { if (e.source !== $('frame').contentWindow || e.data?.spy !== turn) return; const l = $('log'); if (l.textContent.length > 4000) return; l.hidden = false; l.textContent += String(e.data.t).slice(0, 300) + '\n'; });
+
+// ---------- packing
+const room = () => { const r = $('room').value.trim().replace(/[^\w-]+/g, '-'); return r ? '#' + r : ''; }, url = () => out.url + room();
+function build() {
+  clearTimeout(timer); out = pack(source(), { trim: $('trim').checked }); const n = url().length;
+  $('size').textContent = n.toLocaleString('en') + ' characters'; $('fill').style.transform = `scaleX(${Math.min(1, n / QR_LIMIT)})`; $('fill').className = n > QR_LIMIT ? 'over' : '';
+  $('fit').textContent = n > QR_LIMIT ? 'Too big for a QR code, fine as a URL' : `Fits a QR code, ${(QR_LIMIT - n).toLocaleString('en')} to spare`;
+}
+const file = () => ($('name').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app');
+async function save(name, data, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  try { if (dl) await dl.save({ filename: name, data: blob }); else if (window.claude) return say('Saving files is not available in this view.'); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } say('Saved ' + name); } catch (e) { say(e?.code === 'declined' ? 'Not saved.' : 'That did not save. Try again.'); }
+}
+const need = () => { if (!out || timer) build(); timer = 0; return url(); };
+const copy = async (u, host = document.body) => {
+  const done = 'Copied. Paste it into the address bar.'; try { await navigator.clipboard.writeText(u); return say(done); } catch { /* try the old way */ }
+  const t = document.createElement('textarea'); t.value = u; host.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); say(ok ? done : 'Copying is blocked here. Use Options, then Save URL as .txt.');
+};
+$('copy').onclick = () => copy(need());
+
+// ---------- editor
+$('code').oninput = () => { clearTimeout(timer); clearTimeout(saver); timer = setTimeout(() => { timer = 0; build(); }, $('code').value.length > 30000 ? 900 : 250); saver = setTimeout(flush, 800); buttons(); };
+$('code').onkeydown = e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); tab('view'); }
+  if (e.key === 's' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('save').click(); }
+  if (e.key === 'Tab' && !e.shiftKey && !e.altKey) { e.preventDefault(); if (!document.execCommand('insertText', false, '  ')) $('code').setRangeText('  ', $('code').selectionStart, $('code').selectionEnd, 'end'); $('code').oninput(); }
+  if (e.key === 'Escape') $('name').focus();
+};
+$('run').onclick = run; for (const b of $('tabs').children) b.onclick = () => { if (b.dataset.t === 'view' && $('app').dataset.tab === 'code') run(); tab(b.dataset.t); };
+$('save').onclick = () => {
+  need(); const own = mine.includes(cur) ? cur : null, name = $('name').value.trim() || 'My app', a = own || { id: 'mine-' + Date.now().toString(36), note: '' };
+  if (known()) delete drafts[cur.id]; Object.assign(a, { name: !own && APPS.some(x => x.name === name) ? name + ' copy' : name, html: $('code').value, length: out.length }); if (!own) mine.push(a); keep(KEY + '-drafts', drafts); const ok = keep(KEY, mine);
+  cur = a; $('name').value = a.name; $('note').textContent = a.note || a.name; buttons(); library(); say(ok ? 'Saved under Yours, in this browser.' : 'This browser will not keep it. Use Options, then Save page as .html.');
+};
+$('undo').onclick = () => { const a = cur; delete drafts[a.id]; keep(KEY + '-drafts', drafts); load(a); say('Back to the saved version.'); };
+$('del').onclick = () => { const b = $('del'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Delete'; }, 2500); return; } mine = mine.filter(a => a !== cur); delete drafts[cur.id]; keep(KEY, mine); keep(KEY + '-drafts', drafts); load(APPS[0]); say('Deleted.'); };
+$('new').onclick = () => { const b = APPS.find(a => a.id === 'blank') || APPS[0]; loose('My app', b.html, 'New app. Press Save to keep it.'); tab('code'); $('name').select(); };
+
+// ---------- dialogs
+for (const d of document.querySelectorAll('dialog')) { d.querySelector('[data-x]').onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; }
+let shown = '';
+function drawQR(text, what) { shown = text; const ok = new TextEncoder().encode(text).length <= QR_LIMIT; $('qr').innerHTML = ok ? qrSVG(text) : ''; $('qrsave').hidden = !ok; $('qrtext').textContent = ok ? what : 'This app is too big for one QR code. Copy the URL, or host the page and make a code for its address below.'; }
+$('b-qr').onclick = () => { drawQR(need(), 'Most phone cameras will not open an app stored in a code. Copy what they read into the browser, or use a web address below.'); $('d-qr').showModal(); };
+$('wf').onsubmit = e => { e.preventDefault(); drawQR($('win').value.trim(), 'This one opens ' + $('win').value.trim()); };
+$('qsvg').onclick = () => save(file() + '-qr.svg', qrSVG(shown), 'image/svg+xml');
+$('qpng').onclick = () => { const m = qr(shown), k = Math.max(4, Math.floor(1600 / (m.length + 8))), c = document.createElement('canvas'); c.width = c.height = (m.length + 8) * k; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.width); g.fillStyle = '#000'; m.forEach((r, y) => r.forEach((v, x) => v && g.fillRect((x + 4) * k, (y + 4) * k, k, k))); c.toBlob(b => save(file() + '-qr.png', b), 'image/png'); };
+$('b-file').onclick = () => $('d-file').showModal(); $('trim').onchange = $('room').oninput = build;
+$('dtxt').onclick = () => save(file() + '-url.txt', need(), 'text/plain'); $('dhtml').onclick = () => save(file() + '.html', source(), 'text/html');
+$('bring').onclick = () => $('d-open').showModal();
+$('open').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const t = await f.text(), d = /^\s*data:/.test(t); try { loose(f.name.replace(/\.\w+$/, ''), d ? await unpack(t) : t, 'Opened from a file. Press Run to start it.', false); $('d-open').close(); tab('code'); } catch { say('That file could not be read as a page.'); } };
+$('un').onsubmit = async e => { e.preventDefault(); try { const h = await unpack($('unin').value); $('unin').value = ''; loose('Unpacked app', h, 'Unpacked, not running. Read the code, then press Run.', false); $('d-open').close(); tab('code'); } catch (x) { say(x.message.startsWith('That') ? x.message : 'That URL is cut short or damaged.'); } };
+
+// ---------- lock
+// The PIN stays in this field until the page closes, so one master PIN can lock app after app. It is never stored.
+const pinHelp = () => { const p = $('pin').value; $('pinhelp').textContent = !p ? 'The app is encrypted inside the URL. Opening it asks for this PIN, with no website involved. There is no way to reset it.' : [...p].length < 4 ? 'Use at least 4 characters.' : 'Time to guess: ' + crackTime(p); $('dopin').disabled = [...p].length < 4; $('pinout').hidden = true; };
+$('pin').oninput = pinHelp; $('seepin').onchange = () => { $('pin').type = $('seepin').checked ? 'text' : 'password'; };
+$('pinf').onsubmit = e => {
+  e.preventDefault(); $('dopin').disabled = true; $('dopin').textContent = 'Locking';
+  setTimeout(() => { try { const l = lockWithPin(source(), $('pin').value, { trim: $('trim').checked }); $('pinurl').value = l.url + room(); $('pinsize').textContent = $('pinurl').value.length.toLocaleString('en') + ' characters. Locked apps are too big for one QR code. Keep your own copy of the code: this URL needs the PIN.'; $('pinout').hidden = false; $('pincopy').focus(); } catch (x) { say(x.message); } $('dopin').textContent = 'Lock the URL'; $('dopin').disabled = false; }, 60);
+};
+$('pincopy').onclick = () => copy($('pinurl').value, $('d-lock')); $('pinsave').onclick = () => save(file() + '-locked-url.txt', $('pinurl').value, 'text/plain');
+$('pintest').onclick = async () => { const u = $('pinurl').value.split('#')[0]; $('d-lock').close(); $('log').hidden = true; const t = ++turn; const h = (await unpack(u)).replace('fetch(location)', () => `new Response(Uint8Array.from(atob('${u.split(',')[1]}'),c=>c.charCodeAt()))`); if (t !== turn) return; $('frame').srcdoc = h; tab('view'); $('note').textContent = 'Testing the locked URL. Type your PIN, or press Run to go back.'; };
+function lockLink() {
+  const g = gate(), a = $('golock'), self = cur?.id === 'lock'; a.setAttribute('aria-disabled', !g || self);
+  if (g && !self) a.href = g + '#new=' + toBase64(new TextEncoder().encode(source())).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); else a.removeAttribute('href');
+  $('gatehelp').textContent = self ? 'This app sets up its own lock. Fill in the address, close this and copy its URL. To lock another app, pick that one first.' : g ? 'It opens in a new tab with this app inside. The app stays in your browser and is not sent to a server.' : 'Browsers only allow fingerprint checks on a real web address. Put the unlock.html file from the project zip on GitHub Pages, or run npm start and use http://localhost:8080/unlock.html.';
+}
+$('b-lock').onclick = () => { lockLink(); pinHelp(); $('d-lock').showModal(); };
+$('gate').oninput = () => { keep(KEY + '-gate', $('gate').value.trim()); lockLink(); build(); };
+
+// ---------- installed app
+if (local && 'serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller; let asked = false;
+  const offer = w => { if (!w || !navigator.serviceWorker.controller) return; $('update').hidden = false; $('update').onclick = () => { asked = true; w.postMessage('update'); }; };
+  navigator.serviceWorker.register('sw.js').then(r => { offer(r.waiting); r.addEventListener('updatefound', () => { const w = r.installing; w.addEventListener('statechange', () => { if (w.state === 'installed') had || navigator.serviceWorker.controller ? offer(w) : 0; if (w.state === 'activated' && !had) say('Ready to work offline.'); }); }); }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (asked) { flush(); location.reload(); } });
+  const installed = matchMedia('(display-mode:standalone)').matches || navigator.standalone; let prompt = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; $('install').hidden = false; });
+  addEventListener('appinstalled', () => { $('install').hidden = true; say('Installed.'); });
+  if (!installed && 'standalone' in navigator && navigator.maxTouchPoints > 1) $('install').hidden = false; // iPhone and iPad have no install prompt
+  $('install').onclick = async () => { if (!prompt) return $('d-ios').showModal(); prompt.prompt(); await prompt.userChoice; prompt = null; $('install').hidden = true; };
+  navigator.storage?.persist && installed && navigator.storage.persist().catch(() => {});
+  window.launchQueue?.setConsumer(async l => { const h = l.files?.[0]; if (!h) return; const f = await h.getFile(); loose(f.name.replace(/\.\w+$/, ''), await f.text(), 'Opened from a file. Press Run to start it.', false); tab('code'); });
+}
+
+// inside Claude: the Claude desktop app can install this page as its own app
+window.claude?.use?.('desktop').then(async d => {
+  if (d?.app) { const c = document.createElement('canvas'), g = c.getContext('2d'), p = new Path2D('m100 5 17.211 30.766L147.5 17.728l-.477 35.25 35.249-.478-18.038 30.289L195 100l-30.766 17.211 18.038 30.289-35.249-.477.477 35.249-30.289-18.038L100 195l-17.211-30.766L52.5 182.272l.477-35.249-35.25.477 18.039-30.289L5 100l30.766-17.211L17.728 52.5l35.25.477-.478-35.25 30.289 18.039z'); c.width = c.height = 256; g.fillStyle = '#3d5afe'; g.fillRect(0, 0, 256, 256); g.lineJoin = g.lineCap = 'round'; g.save(); g.translate(28, 28); g.fillStyle = '#ffcf24'; g.lineWidth = 9; g.fill(p); g.stroke(p); g.restore(); g.lineWidth = 13; g.stroke(new Path2D('M102 105L79 128L102 151M154 105L177 128L154 151M136 97L120 159')); d.app.dock.setIcon(c.toDataURL('image/png')).catch(() => {}); return; }
+  if (await d?.install?.state() !== 'available') return;
+  $('install').hidden = false; $('install').onclick = async () => { if (await d.install.request().catch(() => 'failed') === 'installed') $('install').hidden = true; };
+}).catch(() => {});
+window.claude?.use?.('downloads').then(d => { dl = d; }, () => {});
+const start = d => { tab('view'); const a = d?.id && [...APPS, ...mine].find(x => x.id === d.id); if (a) { if (d.html !== a.html) drafts[a.id] = d.html; load(a); } else if (d?.html) load({ id: 'loose', name: d.name, html: d.html, note: d.note }); else load(APPS[0]); if (d?.gate) $('gate').value = d.gate; };
+addEventListener('pagehide', flush);
+window.claude?.hot?.snapshot?.(() => ({ id: cur?.id, name: $('name').value, html: $('code').value, note: $('note').textContent, gate: $('gate').value }));
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "base64-apps",
+  "version": "1.0.0",
+  "description": "Small web apps that live inside one base64 data: URL, and a builder to make more.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": { "build": "node build.mjs", "test": "node --test", "start": "node tools/serve.mjs", "relay": "node tools/relay.mjs", "pack": "node tools/pack.mjs", "lock": "node tools/lock.mjs", "unpack": "node tools/unpack.mjs" }
+}

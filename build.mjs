@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+// Packs every app in apps/ and writes the builder. Run: node build.mjs
+//   dist/<app>.url.txt     the app as one data: URL
+//   dist/qr/<app>.svg      its QR code, when it fits
+//   index.html             the builder, with every app inside
+//   manifest.webmanifest, sw.js   what makes it installable and work offline
+//   unlock.html            the page that checks fingerprint, face or PIN
+import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import { pack } from './lib/pack.js';
+import { qrSVG } from './lib/qr.js';
+const here = new URL('.', import.meta.url), read = p => fs.readFileSync(new URL(p, here), 'utf8'), write = (p, s) => fs.writeFileSync(new URL(p, here), s);
+fs.rmSync(new URL('dist', here), { recursive: true, force: true }); fs.mkdirSync(new URL('dist/qr', here), { recursive: true });
+const apps = JSON.parse(read('apps/apps.json')).map(a => {
+  const html = read(`apps/${a.id}.html`), p = pack(html.replace('__GATE__', ''));
+  write(`dist/${a.id}.url.txt`, p.url); if (p.fitsQR) write(`dist/qr/${a.id}.svg`, qrSVG(p.url));
+  console.log(a.id.padEnd(16), String(p.source).padStart(6), 'bytes in', String(p.length).padStart(6), 'characters out', p.fitsQR ? ' fits a QR' : '');
+  return { ...a, length: p.length, html };
+});
+const lib = (read('lib/pack.js') + '\n' + read('lib/qr.js') + '\n' + read('lib/pin.js').replace(/^import .*$/m, '')).replace(/^export /gm, '');
+const safe = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\u0021--');
+write('index.html', read('builder/builder.html').replace('/*__LIB__*/', () => safe(lib)).replace('/*__APPS__*/[]', () => JSON.stringify(apps, null, 1).replace(/</g, '\\u003c')));
+write('unlock.html', read('builder/unlock.html').replace('/*__LIB__*/', () => safe(lib + '\n' + read('lib/lock.js').replace(/^export /gm, ''))));
+write('manifest.webmanifest', read('pwa/manifest.json'));
+const files = ['index.html', 'unlock.html', 'manifest.webmanifest', ...apps.map(a => `apps/${a.id}.html`), ...fs.readdirSync(new URL('icons', here)).sort().map(f => 'icons/' + f)];
+const hash = createHash('sha256').update(read('pwa/sw.js')); for (const f of files) hash.update(f).update(fs.readFileSync(new URL(f, here)));
+write('sw.js', read('pwa/sw.js').replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('/*__FILES__*/', ['./', ...files].map(f => `'${f}'`).join(', ')));
