@@ -64,6 +64,26 @@ Both browsers turn the whole URL into a room number. The first one in waits unde
 - `tools/relay.mjs` speaks plain `ws://`. Put it behind https for real use. Chrome blocks `data:` pages from reaching a relay on `localhost` or your home network.
 - Some office and mobile networks block direct connections. Pong then tries PeerJS's public TURN servers, which may be busy or blocked too.
 
+## Make an app from an idea
+Type an idea at the top of the builder, such as "a quiz about volcanoes", and press **Make it**. The result opens in the preview and is kept under Yours. **Change this one** adjusts it: type "harder questions" or "make it blue".
+
+| Where | What makes the app |
+|---|---|
+| The Android app in `android/` | Gemini Nano on the phone, offline, on [phones that support it](https://developers.google.com/ml-kit/genai#prompt-device) |
+| Chrome on a computer | Gemini Nano in the browser, offline, if the computer is strong enough |
+| Anywhere else | Any AI chat: copy the instructions, paste the answer back |
+
+Chrome on Android does not let websites use Gemini Nano yet, which is why the phone needs the small app.
+
+**A small model cannot write good code, so it does not write any.** It picks one of 12 kinds (quiz, flashcards, picker, checklist, timer, counter, calculator, tap game, memory pairs, story, drawing pad, sound pad) and fills in a short JSON recipe. `lib/recipes.js` checks the recipe, repairs it where it can, and builds the page from tested code. Each kind holds its own instructions, which are sent only when that kind is chosen. To teach it something new, add a kind to `KINDS`.
+
+### The Android app (experimental)
+1. On GitHub open **Actions**, **Android app**, **Run workflow**.
+2. When it finishes, open **Releases** on the phone and install `url-apps.apk`. Android asks you to allow installs from the browser. Remove an older version first, because each build is signed with a new key. That also removes apps saved in it.
+3. Open it and press **AI**. It says whether the phone has Gemini Nano, and offers the download.
+
+It is a WebView around the same builder, with one bridge to Google's [ML Kit Prompt API](https://developers.google.com/ml-kit/genai/prompt/android). Only the builder page can reach the bridge, not the apps in the preview. Google's [GenAI terms](https://developers.google.com/ml-kit/genai-terms) apply. Camera and microphone apps do not get those permissions in this version.
+
 ## PIN lock: the string locks itself
 
 In the builder, press **Lock**, type a master PIN and copy the locked URL. Or use the command line, which also accepts a `data:` URL you already have:
@@ -120,6 +140,31 @@ You video-chat with Wren over your own camera picture. Something else keeps taki
 - If Chrome already has its on-device model, Wren uses it for some small talk. The game never downloads it.
 - Calm mode removes flashes and shaking. Exit and Escape always work. Typing something that sounds like real distress ends the game at once and answers plainly.
 - `src/wren/` holds the parts: camera effects, sound, sensors, puzzles, script and the page that directs them. `npm run build` joins them.
+
+## Six small robots and Robot butler
+Two learning games about the AI features Chrome is adding to the web, checked against Chrome's docs in December 2026.
+
+- **Six small robots** (`apps/robots.html`): one short game per API. Beat Sniff at naming a language (Language Detector), guess what a sentence was before Echo translated it round the world (Translator), match summaries to settings (Summarizer), dress a message up or down (Rewriter and Writer), hunt typos (Proofreader), and mould a sentence into a monster with a JSON schema (Prompt API).
+- **Robot butler** (`apps/butler.html`): WebMCP, where a page offers tools to AI agents. Five puzzles cover choosing tools, descriptions, input limits, asking before serious actions, and notes that carry hidden orders. Then the house is yours.
+
+Each shows the code behind what you just did. Both work in any browser, because a labelled stand-in plays where the real API is missing. The real ones need an https page or localhost, not a `data:` URL. Language detection, translation, summaries and prompts are in Chrome on computers. The Writer, Rewriter and Proofreader sit behind flags, and WebMCP is an origin trial, which can be tested with `chrome://flags/#enable-webmcp-testing`. On Android the docs list language detection from Chrome 157 and translation from 161.
+
+## Brain workshop
+`apps/brain.html` explains [WebNN](https://webmachinelearning.github.io/webnn-intro/), which lets a page run neural networks on the device's own chips. Four games: draw doodles for a trained network to recognise, find the nine numbers behind a picture filter (then point it at your camera), wire a small brain that separates dots, and bet on JavaScript against WebNN in a speed race. Where WebNN is missing, plain JavaScript does the same sums and the page says so. The race then uses recorded times.
+
+WebNN sits behind `chrome://flags/#web-machine-learning-neural-network` in Chrome, and the same name in Edge. Its public trials ended in 2026.
+
+## The switches these features need
+| Feature | Switch |
+|---|---|
+| Language Detector, Translator, Summarizer, Prompt API | None, in a recent Chrome on a computer |
+| Writer | `chrome://flags/#writer-api` |
+| Rewriter | `chrome://flags/#rewriter-api` |
+| Proofreader | `chrome://flags/#proofreader-api` |
+| WebMCP | `chrome://flags/#enable-webmcp-testing` |
+| WebNN | `chrome://flags/#web-machine-learning-neural-network` |
+
+Set each to Enabled, then press Relaunch. The apps show which are on, with a Copy button for each address, because pages may not open `chrome://` links. That panel lives in `lib/flags.js`, and the build copies it into the apps. If the Gemini Nano features will not start, look at `chrome://on-device-internals`.
 
 ## Test bench: locked and unlocked
 

@@ -318,6 +318,7 @@ function crackTime(pin) {
   return v > 10000 ? 'Thousands of years, if it is random.' : `About ${r.toLocaleString('en')} ${u}${r > 1 ? 's' : ''} for one fast computer, if it is random.`;
 }
 
+
 // Encrypts an app so that only a passkey (fingerprint, face or device PIN) or a recovery phrase opens it.
 // Works like a disk with several key slots: one random key encrypts the app, and each slot wraps that key.
 // Needs WebCrypto, so it runs on https, on localhost and in Node, but not in a data: page.

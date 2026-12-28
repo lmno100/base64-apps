@@ -22,8 +22,9 @@ input[type=text],input[type=url],input[type=password]{font:500 16px var(--ui);mi
 </head>
 <body>
 <style>
-#app{display:grid;grid-template:"head head head" auto "lib code view" minmax(0,1fr) "dock dock dock" auto/232px minmax(0,1.1fr) minmax(0,1fr);gap:12px;height:100dvh;min-height:560px;padding:12px;max-width:1800px;margin:auto}
+#app{display:grid;grid-template:"head head head" auto "make make make" auto "lib code view" minmax(0,1fr) "dock dock dock" auto/232px minmax(0,1.1fr) minmax(0,1fr);gap:12px;height:100dvh;min-height:560px;padding:12px;max-width:1800px;margin:auto}
 header{grid-area:head;display:flex;align-items:center;gap:8px 16px;color:#fff}header h1{flex:1}
+#make{grid-area:make;display:flex;flex-wrap:wrap;gap:8px;padding:8px;overflow:visible;align-items:center}#idea{flex:1 1 180px;width:auto;border:0;font-size:18px}#make p{flex-basis:100%;padding:0 4px 2px 12px;font-weight:700;overflow-wrap:anywhere}#make p.bad{color:#a8102a}#ai i{font-style:normal;font-weight:500}
 #side{grid-area:lib;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
 #side p{color:#fff;font-weight:700;padding:8px 2px 0}#side p:first-child{padding-top:0}
 #side button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;min-height:56px;padding:6px 10px;text-align:left;justify-content:stretch;white-space:normal;flex:none}
@@ -46,16 +47,18 @@ dialog[open]{display:grid;gap:14px}dialog .top{display:flex;justify-content:spac
 .qr svg{display:block;width:100%;max-width:440px;margin:auto}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--blue);flex:none}
 @media(max-width:1000px){
- #app{grid-template:"head" auto "lib" auto "tabs" auto "code" minmax(0,1fr) "dock" auto/minmax(0,1fr);gap:10px}
+ #app{grid-template:"head" auto "make" auto "lib" auto "tabs" auto "code" minmax(0,1fr) "dock" auto/minmax(0,1fr);gap:10px}
  #side{flex-direction:row;overflow-x:auto;overflow-y:hidden;padding-bottom:4px}#side p{display:none}#side button{width:190px}
  #tabs{grid-area:tabs;display:grid;grid-template-columns:1fr 1fr;gap:8px}#tabs [aria-pressed=true]{background:var(--sun)}
  #p-view{grid-area:code}#app[data-tab=view] #p-code,#app[data-tab=code] #p-view{visibility:hidden}
- #dock{flex-wrap:wrap}#gauge{flex-basis:100%}#dock .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}#dock .row button{padding:0 6px}#copy{grid-column:1/-1;grid-row:1}
+ #dock{flex-wrap:wrap}#gauge{flex-basis:100%}#dock .row{display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr;width:100%;gap:6px}#dock .row button{padding:0 4px}
 }
-@media(max-width:480px){header h1{font-size:19px}header{gap:6px}header button{padding:0 10px}}
+@media(max-width:600px){#ai i{display:none}}
+@media(max-width:480px){#dock{gap:6px;padding:8px}#dock .row button{font-size:15px}#meter{display:none}#size{font-size:17px}#fit{font-size:14px}#side small{display:none}#side button{min-height:44px;width:auto;max-width:200px;align-items:center}#side em{grid-area:auto}#idea{font-size:16px;padding:0 4px 0 8px}#make:has(#change:not([hidden])) #idea{flex-basis:100%}#make button[id]{flex:none}#make:has(#change:not([hidden])) button{flex:1}header h1{font-size:19px}header{gap:6px}header button{padding:0 10px}}
 </style>
 <div id="app" data-tab="view">
-  <header><h1>URL app builder</h1><button id="update" class="go" hidden>Update</button><button id="install" class="go" hidden>Install</button><button id="new">New</button><button id="bring">Open</button></header>
+  <header><h1>URL app builder</h1><button id="update" class="go" hidden>Update</button><button id="install" class="go" hidden>Install</button><button id="ai" aria-haspopup="dialog">AI<i id="ainame"></i></button><button id="new">New</button><button id="bring">Open</button></header>
+  <form class="box" id="make"><input type="text" id="idea" maxlength="300" aria-label="Your idea for a small app" placeholder="Describe a small app" autocomplete="off" enterkeyhint="go"><button class="go" id="domake">Make it</button><button type="button" id="change" hidden>Change this one</button><p id="making" role="status" hidden></p></form>
   <nav id="side" aria-label="Library"></nav>
   <div id="tabs"><button data-t="view">Preview</button><button data-t="code">Code</button></div>
   <section class="box pane" id="p-code" aria-label="Code">
@@ -64,7 +67,7 @@ dialog[open]{display:grid;gap:14px}dialog .top{display:flex;justify-content:spac
   </section>
   <section class="box pane" id="p-view" aria-label="Preview">
     <div class="bar"><p id="note"></p><a class="btn" id="big" target="_blank" hidden>Full page</a><button id="run">Run</button></div>
-    <iframe id="frame" title="App preview" sandbox="allow-scripts allow-forms allow-pointer-lock allow-modals allow-downloads" allow="camera; microphone; geolocation; accelerometer; gyroscope; magnetometer; gamepad; midi; fullscreen; xr-spatial-tracking"></iframe>
+    <iframe id="frame" title="App preview" sandbox="allow-scripts allow-forms allow-pointer-lock allow-modals allow-downloads" allow="camera; microphone; geolocation; accelerometer; gyroscope; magnetometer; gamepad; midi; fullscreen; xr-spatial-tracking; webnn; language-model; language-detector; translator; summarizer; writer; rewriter; proofreader; tools"></iframe>
     <pre id="log" role="log" hidden></pre>
   </section>
   <section class="box" id="dock" aria-label="Finished URL">
@@ -94,6 +97,12 @@ dialog[open]{display:grid;gap:14px}dialog .top{display:flex;justify-content:spac
   <label class="f">Your unlock page<input type="url" id="gate" placeholder="https://you.github.io/base64-apps/unlock.html"></label>
   <p id="gatehelp"></p><a class="btn" id="golock" target="_blank" rel="noopener">Set up the lock</a></div></details></dialog>
 
+<dialog id="d-ai" aria-labelledby="t6"><div class="top"><h2 id="t6">Make apps with AI</h2><button data-x>Close</button></div>
+  <p id="aiwhy">Looking for a model on this device.</p><div id="aiflags" style="display:grid;gap:10px" hidden></div><button id="aiget" class="go" hidden>Download Gemini Nano</button><a class="btn" id="aiapp" target="_blank" rel="noopener" hidden href="https://github.com/lmno100/base64-apps#make-an-app-from-an-idea">Get the Android app</a><hr>
+  <form id="byhand" style="display:grid;gap:10px"><h2>Or use any AI chat</h2><label class="f">Your idea<input type="text" id="idea2" maxlength="300" placeholder="Describe a small app"></label>
+    <p>Copy the instructions into the chat, then paste its whole answer here.</p><button type="button" id="aicopy">Copy instructions</button>
+    <label class="f">The answer<textarea id="answer" spellcheck="false" style="height:96px;font:14px/1.4 ui-monospace,monospace;border:2px solid #000;border-radius:6px;padding:8px;resize:vertical"></textarea></label><button class="go">Build it</button><p id="handbad" role="alert" hidden></p></form></dialog>
+
 <dialog id="d-ios" aria-labelledby="t5"><div class="top"><h2 id="t5">Install on iPhone or iPad</h2><button data-x>Close</button></div>
   <p>Tap the Share button in your browser, then Add to Home Screen.</p><p>The installed app keeps its own storage. Save any app you made here as .html first, then open it there.</p></dialog>
 
@@ -108,7 +117,7 @@ const say = t => { $('toast').textContent = t; $('toast').classList.add('on'); c
 const tab = t => { $('app').dataset.tab = t; for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.t === t); };
 
 // ---------- the unlock page's address
-const local = /^https?:$/.test(location.protocol) && isSecureContext && !window.claude && !/claude/.test(location.hostname);
+const local = /^https?:$/.test(location.protocol) && isSecureContext && !window.claude && !self.nano && !/claude/.test(location.hostname);
 $('gate').value = recall(KEY + '-gate', '') || (local ? new URL('unlock.html', location.href.split('#')[0]).href : '');
 const gate = () => { let u; try { u = new URL($('gate').value.trim()); } catch { return ''; } if (u.protocol !== 'https:' && !(u.protocol === 'http:' && u.hostname === 'localhost')) return ''; u.hash = u.search = ''; if (u.pathname.endsWith('/')) u.pathname += 'unlock.html'; return u.href; };
 const source = () => $('code').value.replace('__GATE__', gate);
@@ -132,7 +141,7 @@ const known = () => cur && (APPS.includes(cur) || mine.includes(cur));
 function flush() { // keep unsaved edits, so switching apps never loses work
   clearTimeout(saver); if (!known()) return; const v = $('code').value; if (v === cur.html) delete drafts[cur.id]; else drafts[cur.id] = v; keep(KEY + '-drafts', drafts);
 }
-function buttons() { $('undo').hidden = !known() || $('code').value === cur.html; $('del').hidden = !mine.includes(cur); $('big').hidden = !builtin(); if (builtin()) $('big').href = 'apps/' + cur.id + '.html'; }
+function buttons() { $('change').hidden = !recipeIn($('code').value); $('undo').hidden = !known() || $('code').value === cur.html; $('del').hidden = !mine.includes(cur); $('big').hidden = !builtin(); if (builtin()) $('big').href = 'apps/' + cur.id + '.html'; }
 function load(a, go = true) {
   cur = a; $('name').value = a.name; $('code').value = drafts[a.id] ?? a.html; $('code').scrollTop = $('code').scrollLeft = 0; $('note').textContent = a.note || a.name; buttons(); library(); build();
   if (go) run(); else { turn++; $('frame').srcdoc = ''; $('log').hidden = true; }
@@ -159,7 +168,7 @@ function build() {
 const file = () => ($('name').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app');
 async function save(name, data, type) {
   const blob = data instanceof Blob ? data : new Blob([data], { type });
-  try { if (dl) await dl.save({ filename: name, data: blob }); else if (window.claude) return say('Saving files is not available in this view.'); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } say('Saved ' + name); } catch (e) { say(e?.code === 'declined' ? 'Not saved.' : 'That did not save. Try again.'); }
+  try { if (self.nano) { const b = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1] || ''); r.readAsDataURL(blob); }); if ((await saveOnPhone(name, blob.type, b)).text !== 'saved') return say('Not saved.'); } else if (dl) await dl.save({ filename: name, data: blob }); else if (window.claude) return say('Saving files is not available in this view.'); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } say('Saved ' + name); } catch (e) { say(e?.code === 'declined' ? 'Not saved.' : 'That did not save. Try again.'); }
 }
 const need = () => { if (!out || timer) build(); timer = 0; return url(); };
 const copy = async (u, host = document.body) => {
@@ -185,6 +194,40 @@ $('save').onclick = () => {
 $('undo').onclick = () => { const a = cur; delete drafts[a.id]; keep(KEY + '-drafts', drafts); load(a); say('Back to the saved version.'); };
 $('del').onclick = () => { const b = $('del'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Delete'; }, 2500); return; } mine = mine.filter(a => a !== cur); delete drafts[cur.id]; keep(KEY, mine); keep(KEY + '-drafts', drafts); load(APPS[0]); say('Deleted.'); };
 $('new').onclick = () => { const b = APPS.find(a => a.id === 'blank') || APPS[0]; loose('My app', b.html, 'New app. Press Save to keep it.'); tab('code'); $('name').select(); };
+
+// ---------- make an app from an idea
+let mind = null, working = null, looking = null;
+const look = () => looking ||= findMind().then(m => { mind = m; $('ainame').textContent = m.name && m.state !== 'none' ? '\u00a0' + m.name : '\u00a0setup'; $('aiwhy').textContent = m.why; $('aiget').hidden = m.state !== 'get'; $('aiapp').hidden = !m.phone; $('aiflags').hidden = m.state === 'ready' || !!m.phone || !!window.claude || !!self.nano; if (!$('aiflags').hidden) flagCard($('aiflags'), ['LanguageModel']); return m; });
+const tell = (t, bad) => { $('making').hidden = !t; $('making').textContent = t; $('making').className = bad ? 'bad' : ''; };
+function adopt(html, name) { // keep it straight away, so an idea is never lost
+  flush(); let n = name, i = 2; while (mine.some(a => a.name === n)) n = name + ' ' + i++;
+  const a = { id: 'mine-' + Date.now().toString(36), name: n, html, note: 'Made from your idea. Tap Change this one to adjust it.', length: pack(html).length }; mine.push(a); const ok = keep(KEY, mine); load(a); tab('view'); if (!ok) say('This browser will not keep it. Use Options, then Save page as .html.');
+}
+const titleOf = (h, idea) => { const t = /<title>([^<]{1,60})<\/title>/i.exec(h)?.[1]; if (!t) return idea.slice(0, 40); const d = document.createElement('textarea'); d.innerHTML = t; return d.value; };
+async function make(change) {
+  const idea = $('idea').value.trim(); if (working) return; if (!idea) { $('idea').focus(); return tell(change ? 'Type what to change, such as: harder questions, or a blue one.' : 'Type an idea first, such as: a quiz about volcanoes.'); }
+  const stop = working = new AbortController(), target = cur, was = change && recipeIn($('code').value); $('domake').textContent = 'Stop'; $('change').disabled = true; tell('Waking up the AI');
+  try {
+    const m = await look(); if (stop.signal.aborted) return tell('');
+    if (m.state !== 'ready') { tell(''); $('idea2').value = idea; $('d-ai').showModal(); return; }
+    const r = await makeApp(idea, q => m.ask({ ...q, signal: stop.signal }), { custom: m.custom, step: t => { if (!stop.signal.aborted) tell(t); }, change: was });
+    if (stop.signal.aborted) return tell('');
+    if (!was) adopt(r.html, titleOf(r.html, idea)); else if (cur !== target) return tell('You opened another app meanwhile, so the change was left out.', true);
+    else { $('code').value = r.html; $('note').textContent = cur.note || cur.name; buttons(); flush(); library(); build(); run(); tab('view'); }
+    $('idea').value = ''; tell(''); say(was ? 'Changed. Press Save to keep it, or Reset to go back.' : 'Made, and kept under Yours.');
+  } catch (e) { tell(e.stop && stop.signal.aborted ? '' : 'That did not work: ' + String(e?.message || e).replace(/\.?$/, '.') + ' Try again, or word it another way.', true); }
+  finally { working = null; $('domake').textContent = 'Make it'; $('change').disabled = false; }
+}
+$('make').onsubmit = e => { e.preventDefault(); if (working) { working.abort(); tell(''); } else make(false); }; $('change').onclick = () => make(true); $('idea').oninput = () => { if (!working) tell(''); };
+$('ai').onclick = () => { $('idea2').value ||= $('idea').value; look(); $('d-ai').showModal(); };
+$('aiget').onclick = async () => { const b = $('aiget'); b.disabled = true; try { await mind.get(p => { b.textContent = 'Downloading ' + p; }); looking = null; await look(); say('Gemini Nano is ready.'); } catch (e) { $('aiwhy').textContent = 'The download stopped: ' + (e?.message || e); } b.disabled = false; b.textContent = 'Download Gemini Nano'; };
+$('aicopy').onclick = async () => { if (!$('idea2').value.trim()) { $('idea2').focus(); return say('Type your idea first.'); } const t = askAnyAI($('idea2').value); try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; $('d-ai').append(a); a.select(); document.execCommand('copy'); a.remove(); } say('Copied. Paste it into any AI chat.'); };
+$('byhand').onsubmit = e => {
+  e.preventDefault(); const t = $('answer').value, bad = x => { $('handbad').hidden = !x; $('handbad').textContent = x; }; bad('');
+  try { const page = /<!doctype html[\s\S]*<\/(html|script|body)>/i.exec(t)?.[0]; if (page) { loose(titleOf(page, 'Pasted app'), page, 'Pasted, not running. Read the code, then press Run.', false); tab('code'); }
+    else { const r = readJSON(t), h = cook(KINDS[r.kind] ? r.kind : guessKind($('idea2').value), r.data || r); adopt(h, titleOf(h, 'My app')); say('Made, and kept under Yours.'); } $('answer').value = ''; $('d-ai').close();
+  } catch (x) { bad(x.message + ' Paste the whole answer, or ask the chat to try again.'); }
+};
 
 // ---------- dialogs
 for (const d of document.querySelectorAll('dialog')) { d.querySelector('[data-x]').onclick = () => d.close(); d.onclick = e => { if (e.target === d) d.close(); }; }
@@ -241,7 +284,7 @@ window.claude?.use?.('desktop').then(async d => {
 }).catch(() => {});
 window.claude?.use?.('downloads').then(d => { dl = d; }, () => {});
 const start = d => { tab('view'); const a = d?.id && [...APPS, ...mine].find(x => x.id === d.id); if (a) { if (d.html !== a.html) drafts[a.id] = d.html; load(a); } else if (d?.html) load({ id: 'loose', name: d.name, html: d.html, note: d.note }); else load(APPS[0]); if (d?.gate) $('gate').value = d.gate; };
-addEventListener('pagehide', flush);
+look(); addEventListener('pagehide', flush);
 window.claude?.hot?.snapshot?.(() => ({ id: cur?.id, name: $('name').value, html: $('code').value, note: $('note').textContent, gate: $('gate').value }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
 </script>

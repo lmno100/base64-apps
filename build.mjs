@@ -14,15 +14,17 @@ fs.rmSync(new URL('dist', here), { recursive: true, force: true }); fs.mkdirSync
 // Wren is written as separate modules in src/wren and joined into one page here
 const part = f => read(`src/wren/${f}.js`).replace(/^export /gm, '').replace(/<\/script/gi, '<\\/script');
 write('apps/wren.html', read('src/wren/page.html').replace('/*__MODULES__*/', () => ['fx', 'sound', 'sensors', 'trials', 'script'].map(part).join('\n')));
+const flags = read('lib/flags.js').trim(); // the switch panel, copied between the marker lines of the apps that use it
 const apps = JSON.parse(read('apps/apps.json')).map(a => {
-  const html = read(`apps/${a.id}.html`), p = pack(html.replace('__GATE__', ''));
+  const was = read(`apps/${a.id}.html`), html = was.replace(/\/\/ flags:start[\s\S]*?\/\/ flags:end/, () => `// flags:start\n${flags}\n// flags:end`); if (html !== was) write(`apps/${a.id}.html`, html);
+  const p = pack(html.replace('__GATE__', ''));
   write(`dist/${a.id}.url.txt`, p.url); if (p.fitsQR) write(`dist/qr/${a.id}.svg`, qrSVG(p.url));
   console.log(a.id.padEnd(16), String(p.source).padStart(6), 'bytes in', String(p.length).padStart(6), 'characters out', p.fitsQR ? ' fits a QR' : '');
   return { ...a, length: p.length, html };
 });
-const lib = (read('lib/pack.js') + '\n' + read('lib/qr.js') + '\n' + read('lib/pin.js').replace(/^import .*$/m, '')).replace(/^export /gm, '');
+const lib = (read('lib/pack.js') + '\n' + read('lib/qr.js') + '\n' + read('lib/pin.js').replace(/^import .*$/m, '') + '\n').replace(/^export /gm, '');
 const safe = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\u0021--');
-write('index.html', read('builder/builder.html').replace('/*__LIB__*/', () => safe(lib)).replace('/*__APPS__*/[]', () => JSON.stringify(apps, null, 1).replace(/</g, '\\u003c')));
+write('index.html', read('builder/builder.html').replace('/*__LIB__*/', () => safe(lib + (read('lib/recipes.js') + '\n' + read('lib/minds.js') + '\n' + flags).replace(/^export /gm, ''))).replace('/*__APPS__*/[]', () => JSON.stringify(apps, null, 1).replace(/</g, '\\u003c')));
 write('unlock.html', read('builder/unlock.html').replace('/*__LIB__*/', () => safe(lib + '\n' + read('lib/lock.js').replace(/^export /gm, ''))));
 write('manifest.webmanifest', read('pwa/manifest.json'));
 const files = ['index.html', 'unlock.html', 'manifest.webmanifest', ...apps.map(a => `apps/${a.id}.html`), ...fs.readdirSync(new URL('icons', here)).sort().map(f => 'icons/' + f)];

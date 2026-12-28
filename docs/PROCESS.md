@@ -119,6 +119,33 @@ One static page. `build.mjs` places the libraries and every app inside it, so it
 
 **Mistake:** the balloon game hid why AR failed. Browsers can report AR as supported when the phone's AR service is missing. The game now names the reason, says what to do, retries with fewer features and offers the camera view.
 
+## 13. An idea becomes an app
+The request: use the phone's Gemini Nano to turn a typed idea into a mini app.
+
+- **Reach.** Nano lives in Android's AICore service. Native apps reach it through ML Kit. Chrome offers it to web pages on computers only. So `lib/minds.js` looks for the Android bridge, then Claude (in the Claude copy), then Chrome's `LanguageModel`, and otherwise offers copy and paste.
+- **Size.** Question and answer share about 4,000 tokens. Free-form HTML from so small a model breaks often, so it fills in recipes. The first question picks a kind (about 230 tokens), the second carries that kind's instructions and one example (170 to 290 tokens).
+- **Trust.** Answers are data. Everything is measured against the kind's shape, text is set as text, and formulas go through a small parser, never `eval`. A cut-off answer has its brackets closed. One retry tells the model what was wrong.
+- **Android.** Tool versions and calls follow Google's own sample and its ML Kit skill for coding agents.
+
+Tested: all 12 kinds in Chromium, and the full flow with a stand-in model through both the browser and the phone bridge, including bad answers, cut-off answers, stop, change, reset and saving. Not tested: a real Gemini Nano, and the Android app, which could not be compiled where this was written. GitHub Actions compiles it.
+
+## 14. Teaching games for the new browser AI
+The request: apps that use and explain the APIs behind Chrome's Early Preview Program. That page covers built-in AI and WebMCP, which are different ideas, so there are two games.
+
+- **Play first, explain after.** Each game makes the one idea worth remembering happen: a ranked guess, a one-way language pair, a setting instead of a prompt, invented detail, start and end positions, the shape of an answer.
+- **Honest stand-ins.** Most browsers lack most of these. Sniff has a real, tiny detector (word lists and letter groups). Squash copies whole sentences. The translation chains and outfits were written by hand and say so.
+- **WebMCP as cause and effect.** The butler fails for the same reasons real agents do. The tools are registered with `document.modelContext` when it exists, so a real agent moves the same room.
+
+Tested: both games played to the end in Chromium at phone size, every wrong answer in the butler, and tool registration against a stand-in `document.modelContext`. Not tested: the real models, and a real agent.
+
+## 15. Brain workshop and the switch panel
+- **The doodle network.** 28 by 28 pixels, three convolutions (8, 16 and 24 filters), one table: 9,091 numbers, stored as whole bytes in about 12 KB of text. `tools/doodles/gen.py` drew 90,000 wobbly doodles of ten shapes and a "scribble" class, and a small C program trained on 85,000 of them. It read 98.8% of the 5,000 it had not seen. Those are drawn by a program too, so people will do worse. The scribble class came second: without it, one straight line scored 97% as a cross. Adding it also broke training for a while, because the target scores no longer added up to 1.
+- **A lesson that was false.** The first swirl puzzle claimed to need two layers, but one was enough. It was tightened until one layer of 8 failed all 8 tries and two layers of 8 passed.
+- **The race is measured.** On the build machine (2 cores, no graphics chip) WebNN was about 50 times faster on two 640 by 640 tables and over 1,000 times slower on two 2 by 2 tables.
+- **Switches.** Names come from Chrome's docs and the WebNN project. The panel checks whether each feature is really there instead of trusting a version number.
+
+Tested with the real WebNN in Chromium 159 on its processor, including the camera loop with a test camera, and again in plain JavaScript. Not tested on graphics chips, AI chips or phones.
+
 ## What was tested
 
 - `npm test`: compression against Node's own zlib, every app packed and unpacked, QR limits, the relay

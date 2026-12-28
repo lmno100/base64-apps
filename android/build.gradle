@@ -1,0 +1,9 @@
+// Same tool versions as Google's own sample: github.com/googlesamples/mlkit, android/genai
+buildscript {
+  repositories { google(); mavenCentral() }
+  dependencies {
+    classpath 'com.android.tools.build:gradle:8.9.1'
+    classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.0'
+  }
+}
+allprojects { repositories { google(); mavenCentral() } }

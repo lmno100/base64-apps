@@ -8,6 +8,7 @@ import { seal, read, openWithPasskey, openWithPhrase, random } from '../lib/lock
 import crypto from 'node:crypto';
 import { pinCore, lockWithPin } from '../lib/pin.js';
 import { relay } from '../tools/relay.mjs';
+import { KINDS, cook, checkRecipe, readJSON, makeApp, recipeIn, askRecipe, askKind, guessKind } from '../lib/recipes.js';
 const apps = JSON.parse(fs.readFileSync(new URL('../apps/apps.json', import.meta.url))), html = id => fs.readFileSync(new URL(`../apps/${id}.html`, import.meta.url), 'utf8');
 
 test('DEFLATE output is valid for awkward inputs', () => {
@@ -58,3 +59,22 @@ test('relay pairs two players and passes messages', { skip: typeof WebSocket ===
   const shut = new Promise(ok => b.onclose = ok); b.send(JSON.stringify({ type: 'OFFER', dst: 'room', payload: { type: 'offer', sdp: 'x' } })); await shut;
   a.close(); b.close(); s.closeAllConnections(); s.close();
 });
+
+test('every kind of recipe becomes a page, and its question stays small enough for Gemini Nano', () => {
+  for (const [k, v] of Object.entries(KINDS)) { const h = cook(k, v.sample); assert.equal(recipeIn(h).kind, k); assert.ok(pack(h).length < 4500, k); assert.ok(askRecipe(k, 'x'.repeat(400)).length < 2000, k); for (const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(m[1]); }
+  assert.ok(askKind('x').length < 1500);
+});
+test('recipes from a small model are repaired or refused, never trusted', () => {
+  assert.deepEqual(readJSON('Sure!\n```json\n{"a":[1,2,],"b":"cut o'), { a: [1, 2], b: 'cut o' }); assert.throws(() => readJSON('no'));
+  const q = checkRecipe('quiz', { title: 'T', color: 'purple', questions: [{ q: 'Q', options: ['A cat', 'A dog'], answer: 'a CAT' }, { q: 'R', options: ['x', 'y'], answer: 'z' }, { q: 'broken' }] }); assert.equal(q.color, 'sun'); assert.deepEqual(q.questions.map(x => x.answer), ['A cat', 'z']); assert.ok(q.questions[1].options.includes('z'));
+  const evil = cook('quiz', { title: '</title><script>alert(1)</script>', color: 'sea', questions: [{ q: '</script><script>alert(2)</script>', options: ['a', 'b'], answer: 'a' }] }); assert.equal(evil.match(/<script/g).length, 2);
+  const calc = f => checkRecipe('calc', { ...KINDS.calc.sample, formula: f }); assert.throws(() => calc('alert(1)')); assert.throws(() => calc('bill;tip')); assert.throws(() => calc('constructor')); assert.ok(calc('max(bill, tip) * 2'));
+  const s = checkRecipe('story', { title: 's', color: 'sky', scenes: [{ id: 'start', text: 'a', choices: [{ label: 'x', to: 'nowhere' }] }, { id: 'b', text: 'b', choices: [] }] }); assert.equal(s.scenes[0].choices[0].to, 'b');
+});
+test('an idea becomes an app, with one retry', async () => {
+  const said = ['The kind is timer.', 'oops', JSON.stringify(KINDS.timer.sample)], asked = []; const r = await makeApp('stretching <b>', async q => { asked.push(q.prompt); return said.shift(); });
+  assert.equal(r.kind, 'timer'); assert.equal(asked.length, 3); assert.match(asked[0], /<idea>stretching b<\/idea>/); assert.match(asked[2], /could not be used/); assert.equal(guessKind('a farm memory game'), 'match');
+  await assert.rejects(makeApp('x', async () => 'no', { kind: 'quiz' }));
+});
+
+test('the switch panel in every app matches lib/flags.js', () => { const f = fs.readFileSync(new URL('../lib/flags.js', import.meta.url), 'utf8').trim(); for (const id of ['robots', 'butler', 'brain']) assert.ok(html(id).includes(f), id + ': run npm run build'); });
