@@ -23,6 +23,7 @@ button:active{transform:scale(.94)}:focus-visible{outline:5px solid var(--sun);o
 #start h1{font:800 clamp(58px,17vw,112px)/.86 var(--f);color:#fff;text-shadow:0 5px 0 var(--ink);letter-spacing:-.02em}
 #start .go{background:var(--sun);min-height:84px;font-size:32px;border-radius:42px}#start .row{display:flex;gap:10px;flex-wrap:wrap}#start .row button{flex:1 1 200px}
 #start small{background:rgb(255 255 255/.92);border-radius:20px;padding:12px 16px;font-size:16px;line-height:1.4}
+#arwhy{background:#fff;border-radius:24px;padding:18px;display:grid;gap:10px;font-size:17px}#arwhy b{font:800 22px/1.15 var(--f)}#arplay{background:var(--sun)}#arcode{font:14px/1.35 ui-monospace,monospace;overflow-wrap:anywhere}
 #book{background:rgb(43 27 77/.75)}#book>div{background:#fff;border-radius:34px;padding:22px;margin:auto}#book h2{font:800 34px/1 var(--f)}
 #stick{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px}#stick div{text-align:center;font-size:15px;line-height:1.2}#stick svg{width:72px;height:72px;display:block;margin:0 auto 4px}#stick .no{opacity:.32;filter:grayscale(1)}
 @media(prefers-reduced-motion:reduce){#toast{transition:opacity .2s;transform:translate(-50%,0)}}
@@ -39,7 +40,8 @@ button:active{transform:scale(.94)}:focus-visible{outline:5px solid var(--sun);o
   <h1>Loose balloons</h1>
   <button class="go" id="play">Play</button>
   <div class="row"><button id="nocam">Play without camera</button><button id="ar" hidden>Walk-around AR</button></div>
-  <small><b>For grown-ups:</b> the camera puts the toys in your room, and the microphone lets children blow bubbles. Both are optional. Pictures and sound stay on this device and are never saved. Play sitting down or in a clear space.</small>
+  <div id="arwhy" role="alert" hidden><b id="arhead"></b><p id="artext"></p><button id="arplay">Play with the camera instead</button><p id="arcode"></p></div>
+  <small id="grown"><b>For grown-ups:</b> the camera puts the toys in your room, and the microphone lets children blow bubbles. Both are optional. Pictures and sound stay on this device and are never saved. Play sitting down or in a clear space.</small>
 </div></section>
 <section class="page" id="book" hidden><div><h2>Stickers</h2><div id="stick"></div><button id="shut" style="background:var(--sun)">Back to the toys</button></div></section>
 <script>
@@ -63,7 +65,7 @@ const Q = q => { const [x, y, z, w] = q; return [1 - 2 * (y * y + z * z), 2 * (x
 const squash = (n, a, b) => { const m = I(), k = a - b; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) m[c * 4 + r] = (c === r ? b : 0) + k * n[r] * n[c]; return m; };
 
 // ---------- renderer
-const cv = $('c'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false });
+const cv = $('c'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: false, xrCompatible: true });
 if (!gl) { $('play').textContent = 'This browser cannot draw 3D'; return; }
 const VS = `#version 300 es
 layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec2 uv;
@@ -317,9 +319,22 @@ requestAnimationFrame(frame);
 
 // ---------- walk-around AR on phones that have WebXR
 navigator.xr?.isSessionSupported?.('immersive-ar').then(y => { if (y) $('ar').hidden = false; }, () => {});
+// Browsers often say AR is supported when the phone's AR service is missing, out of date or not allowed. So say what happened, and offer the view that always works.
+const WHY = {
+  NotSupportedError: ['This phone could not start AR', 'Walk-around AR needs an app called Google Play Services for AR. Install or update it, and Chrome, from the Play Store. Then restart Chrome and try again. Some phones are not supported at all.'],
+  NotAllowedError: ['AR was not allowed', 'In Chrome, tap the icon beside the address, choose Permissions, and allow Camera and AR or Virtual reality for this site. Then try again.'],
+  InvalidStateError: ['AR is busy', 'Another page or app may be using AR or the camera. Close it, then try again.']
+};
+WHY.SecurityError = WHY.NotAllowedError;
+function noAR(step, e) { console.warn('AR', step, e); const w = WHY[e?.name] || ['AR did not start', 'Something in this browser stopped it. Restart Chrome and try again.']; $('arhead').textContent = w[0]; $('artext').textContent = w[1]; $('arcode').textContent = `For a bug report: ${step}, ${e?.name || 'Error'}. ${String(e?.message || '').slice(0, 160)}`; $('arwhy').hidden = false; $('grown').hidden = true; $('ar').disabled = false; $('ar').textContent = 'Try AR again'; $('arwhy').scrollIntoView({ block: 'nearest' }); }
 async function goAR() {
-  audio(); let s; try { s = await navigator.xr.requestSession('immersive-ar', { optionalFeatures: ['local-floor', 'dom-overlay'], domOverlay: { root: document.body } }); await gl.makeXRCompatible(); s.updateRenderState({ baseLayer: new XRWebGLLayer(s, gl, { alpha: true }) }); } catch { s?.end().catch(() => {}); $('ar').textContent = 'AR did not start'; return; }
-  let ground = 0; try { xrRef = await s.requestReferenceSpace('local-floor'); } catch { xrRef = await s.requestReferenceSpace('local'); ground = -1.2; } xr = s; toys = []; pet.on = false; pet.strings = []; gyro = null; floor = ground; ceil = ground + 2.35; cv.style.visibility = 'hidden'; enterUI(); $('b-flip').hidden = true; let first = true; const src = new Map(); let n = 0;
+  audio(); $('ar').disabled = true; $('ar').textContent = 'Starting AR'; $('arwhy').hidden = true; let s, step = 'session', err;
+  // the buttons float over AR when the phone allows it; if that setup is refused, ask again for the plainest kind
+  for (const o of [{ optionalFeatures: ['local-floor', 'dom-overlay'], domOverlay: { root: document.body } }, {}]) { try { s = await navigator.xr.requestSession('immersive-ar', o); break; } catch (e) { err ||= e; if (e.name !== 'NotSupportedError') break; } }
+  if (!s) return noAR(step, err);
+  try { step = 'graphics'; if (gl.isContextLost()) throw new Error('The graphics context was lost'); if (!gl.getContextAttributes().xrCompatible) await gl.makeXRCompatible(); step = 'layer'; s.updateRenderState({ baseLayer: new XRWebGLLayer(s, gl, { alpha: true }) }); } catch (e) { s.end().catch(() => {}); return noAR(step, e); }
+  $('ar').disabled = false; $('ar').textContent = 'Walk-around AR';
+  let ground = 0; try { xrRef = await s.requestReferenceSpace('local-floor'); } catch { try { xrRef = await s.requestReferenceSpace('local'); } catch { xrRef = await s.requestReferenceSpace('viewer'); } ground = -1.2; } xr = s; toys = []; pet.on = false; pet.strings = []; gyro = null; floor = ground; ceil = ground + 2.35; cv.style.visibility = 'hidden'; enterUI(); $('b-flip').hidden = true; let first = true; const src = new Map(); let n = 0;
   s.addEventListener('selectstart', e => { src.set(e.inputSource, 'x' + n++); e.isNew = true; const p = e.frame.getPose(e.inputSource.targetRaySpace, xrRef); if (p) { const m = p.transform.matrix; down(src.get(e.inputSource), [m[12], m[13], m[14]], norm([-m[8], -m[9], -m[10]])); } }); s.addEventListener('selectend', e => { up(src.get(e.inputSource)); src.delete(e.inputSource); });
   s.addEventListener('end', () => { xr = null; cv.style.visibility = ''; floor = -.78; $('b-flip').hidden = false; leave(); requestAnimationFrame(frame); });
   s.requestAnimationFrame(function loop(now, f) { s.requestAnimationFrame(loop); const v = f.getViewerPose(xrRef); if (!v) return; const m = v.transform.matrix; eye = [m[12], m[13], m[14]]; camRot = Array.from(m); camRot[12] = camRot[13] = camRot[14] = 0; if (first) { first = false; home = front(1.4); home[1] = 0; hello(); } for (const [i, id] of src) { const p = f.getPose(i.targetRaySpace, xrRef); if (p) { const q = p.transform.matrix; moveTo(id, [q[12], q[13], q[14]], norm([-q[8], -q[9], -q[10]])); } } tick(now);
@@ -343,7 +358,7 @@ $('tray').innerHTML = TRAY.map(([k, n, s]) => `<button data-k="${k}" ${k === 'gi
 let bag = []; $('tray').onclick = e => { const b = e.target.closest('button'); if (!b) return; let k = b.dataset.k; if (k === 'gift') { if (!bag.length) bag = ['ball', 'jelly', 'helium', 'balloon', 'ball', 'bubble', 'jelly', 'helium'].sort(() => Math.random() - .5); k = bag.pop(); SND.star(); } give(k); };
 $('b-home').innerHTML = svg('<path d="M14 50L50 18l36 32v36H60V62H40v24H14z" fill="#ff4f5e"/>'); $('b-flip').innerHTML = svg('<rect x="12" y="30" width="76" height="52" rx="12" fill="#59c8ff"/><path d="M34 30l6-12h20l6 12z" fill="#59c8ff"/><path d="M34 58a17 17 0 0 1 30-9M66 54a17 17 0 0 1-30 9" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M68 38v14H54zM32 74V60h14z" fill="#fff"/>'); $('b-book').innerHTML = svg(star5('#ffd23e')); $('b-tidy').innerHTML = svg('<path d="M60 10L46 52" stroke="#8a5a34" stroke-width="8" stroke-linecap="round"/><path d="M30 50l34 12-8 28Q34 88 16 76q12-10 14-26z" fill="#ffcf1f"/><path d="M30 50l34 12" stroke="#ff4f5e" stroke-width="8"/>');
 $('b-home').onclick = () => xr ? xr.end() : leave(); $('b-flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; removeEventListener('deviceorientation', onTilt); await camera(); if (camOn && !mirror) { yaw0 = null; addEventListener('deviceorientation', onTilt); } }; $('b-book').onclick = book; $('shut').onclick = () => { $('book').hidden = true; }; $('b-tidy').onclick = () => { for (const b of toys.filter(t => t.kind !== 'pet')) { if (b.kind === 'bubble') pop(b); else { for (let i = 0; i < 4; i++) spark(b.p, b.col, .016, 2, .7); gone(b); } } SND.whoosh(); };
-$('play').onclick = () => begin(true); $('nocam').onclick = () => begin(false); $('ar').onclick = goAR;
+$('play').onclick = () => begin(true); $('nocam').onclick = () => begin(false); $('ar').onclick = goAR; $('arplay').onclick = () => begin(true);
 document.addEventListener('visibilitychange', () => { hushed = document.hidden; if (document.hidden) { stream?.getTracks().forEach(t => t.enabled = false); hands.clear(); toys.forEach(t => { t.held = null; }); } else stream?.getTracks().forEach(t => t.enabled = true); });
 if (window.__toys) window.__t = { get toys() { return toys; }, pet, give, make, screen, pop, get got() { return got; }, get eye() { return eye; }, get rot() { return camRot; }, get gyro() { return gyro; }, get xr() { return xr; }, get floor() { return floor; }, hands, step, flow };
 })();

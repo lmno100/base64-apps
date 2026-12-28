@@ -37,7 +37,8 @@ button:hover{background:rgb(255 255 255/.24)}:focus-visible{outline:3px solid va
 /* the takeover */
 #beast{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;pointer-events:none;color:var(--beast);font-family:var(--old);font-size:clamp(46px,13vw,132px);line-height:.92;text-shadow:0 0 34px #000,0 2px 0 #000;font-weight:700;text-wrap:balance;overflow-wrap:anywhere}
 #beast span{animation:loom 2.6s cubic-bezier(.2,.7,.1,1) both}@keyframes loom{from{opacity:0;transform:scale(.7);font-weight:200;letter-spacing:.12em}18%{opacity:1}to{transform:scale(1.12);font-weight:900;letter-spacing:-.02em}}
-#trial{position:fixed;inset:0;height:100dvh}
+/* over the chat, so it must let taps through unless a puzzle is showing */
+#trial{position:fixed;inset:0;height:100dvh;pointer-events:none}body.trial #trial{pointer-events:auto}
 #whisper{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));text-align:center;padding:0 24px;color:var(--soul);font-size:18px;font-style:italic;text-shadow:0 1px 10px #000,0 0 3px #000;pointer-events:none;z-index:4;transition:opacity .5s;opacity:0}#whisper.on{opacity:1}
 #taunt{position:fixed;left:0;right:0;top:84px;text-align:center;padding:0 24px;color:var(--beast);font:700 clamp(26px,6vw,40px)/1 var(--old);text-shadow:0 1px 12px #000,0 0 3px #000;pointer-events:none;z-index:4;opacity:0;transition:opacity .25s}#taunt.on{opacity:1}
 /* who is winning: one rope, pulled from both ends */
@@ -142,7 +143,15 @@ const talk = async (lines, o) => { for (const l of [].concat(lines)) await wren(
 function echoOf(t) { const w = t.replace(/[^\p{L}\p{N}' ]/gu, '').trim().split(/\s+/); const e = w.slice(0, 5); while (e.length > 1 && /^(with|a|an|the|to|and|of|in|on|my|i|but|for|at|is|was|or|so)$/i.test(e.at(-1))) e.pop(); return e.join(' ').toLowerCase(); }
 // waits for the player to write, or gives up after ms and returns ''
 function listen(ms) { return new Promise((ok, no) => { const end = v => { clearTimeout(k); G.ear = null; ok(v); }, k = setTimeout(() => end(''), ms); G.ear = end; G.stop.signal.addEventListener('abort', () => { clearTimeout(k); no(new Over()); }, { once: true }); }); }
-$('say').onsubmit = e => { e.preventDefault(); const t = $('text').value.trim(); if (!t || !G || G.state !== 'chat') return; $('text').value = ''; bubble(t, 'me'); if (script.isDistress(t)) return stopStory(script.quick(t)); sound.blip('out'); G.said++; if (t.length > 2) G.echo = echoOf(t) || G.echo; if (G.ear) G.ear(t); else G.queue = t; };
+$('say').onsubmit = e => { e.preventDefault(); const t = $('text').value.trim(); if (!t || !G || G.state !== 'chat') return; $('text').value = ''; bubble(t, 'me'); if (script.isDistress(t)) return stopStory(script.quick(t)); sound.blip('out'); type(); G.said++; if (t.length > 2) G.echo = echoOf(t) || G.echo; if (G.ear) G.ear(t); else G.queue = t; };
+// keep the cursor in the message box: after sending, after a takeover, when the chat is tapped, and when any letter is typed
+const type = () => { if (G?.state === 'chat' && !$('app').hidden && !$('text').disabled) $('text').focus({ preventScroll: true }); };
+for (const n of ['pointerdown', 'mousedown']) $('send').addEventListener(n, e => e.preventDefault()); // pressing Send must not steal the cursor or close the keyboard
+$('app').addEventListener('click', e => { if (!e.target.closest('button') && !String(getSelection())) type(); });
+addEventListener('keydown', e => { if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement !== $('text')) type(); });
+addEventListener('focus', () => { if (matchMedia('(pointer:fine)').matches) type(); });
+// iPhone keyboards cover the page instead of shrinking it, so follow the part that can still be seen
+const vv = window.visualViewport; if (vv) for (const n of ['resize', 'scroll']) vv.addEventListener(n, () => { const a = $('app').style, open = innerHeight - vv.height > 80; a.height = open ? vv.height + 'px' : ''; a.top = open ? vv.offsetTop + 'px' : ''; a.bottom = open ? 'auto' : ''; $('log').scrollTop = 1e9; });
 const hear = async ms => { ms *= G.pace; if (G.queue) { const q = G.queue; G.queue = ''; return q; } return listen(ms); };
 
 // Chrome can carry a small language model on the device. If it is already there, Wren uses it for small talk. Nothing is downloaded for this.
@@ -204,7 +213,7 @@ async function trial(level) {
 const tug = () => { $('pull').style.transform = `scaleX(${clamp(G.soul / 100, .03, .97)})`; };
 async function calmDown(won) {
   const b = G.beast; await shout(G.fresh((won ? script.beastLoses : script.beastWins)[b.id]), 1700); sound.release(); sound.moan(0); window.speechSynthesis?.cancel(); sound.sting(won ? 'win' : 'crack'); sensors.buzz(0);
-  document.body.classList.remove('taken', 'shake'); see(LOOKS.aftermath, 0); document.title = 'Wren is typing'; $('wname').textContent = 'Wren'; $('face').textContent = 'W'; $('text').disabled = false; G.state = 'chat'; await wait(1500, G.stop.signal); $('rope').hidden = true; see(CHAT); sound.room(.5); $('status').textContent = 'online';
+  document.body.classList.remove('taken', 'shake'); see(LOOKS.aftermath, 0); document.title = 'Wren is typing'; $('wname').textContent = 'Wren'; $('face').textContent = 'W'; $('text').disabled = false; G.state = 'chat'; await wait(1500, G.stop.signal); $('rope').hidden = true; see(CHAT); sound.room(.5); $('status').textContent = 'online'; type();
 }
 async function possession() {
   const level = clamp(G.round / 5); G.round++; await takeover(level); let won = false;
@@ -260,7 +269,7 @@ async function begin() {
   if (window.claude) try { // inside Claude, permission is asked once and the page may reload
     const p = await window.claude.use('permissions'); if (p) await p.request([$('o-cam').checked && 'camera', $('o-mic').checked && 'microphone', 'motion'].filter(Boolean)); } catch { /* the game works without them */ }
   const [, sig, think] = await Promise.all([sensors.open({ camera: $('o-cam').checked, microphone: $('o-mic').checked, motion: true }).catch(() => {}), sensors.signals().catch(() => ({})), brain()]); G.sig = sig || {}; G.brain = think;
-  if (sensors.video) fx.setSource(sensors.video); sensors.wake?.(true); $('start').hidden = true; $('app').hidden = false; $('quit').hidden = false; $('log').replaceChildren(); $('begin').disabled = false; $('begin').textContent = 'Call Wren'; if (matchMedia('(pointer:fine)').matches) $('text').focus();
+  if (sensors.video) fx.setSource(sensors.video); sensors.wake?.(true); $('start').hidden = true; $('app').hidden = false; $('quit').hidden = false; $('log').replaceChildren(); $('begin').disabled = false; $('begin').textContent = 'Call Wren'; type();
   try { await play(); } catch (e) { if (!(e instanceof Over)) { console.error(e); bubble('The call dropped. Press Exit and call again.', 'odd'); } }
 }
 function nextBeast() { if (TEST?.only) return TEST.only; const seen = store.get('met', []), all = Object.keys(BEASTS), left = all.filter(b => !seen.includes(b)), b = pick(left.length ? left : all); store.set('met', left.length > 1 ? [...seen, b] : left.length ? [] : [b]); return b; }

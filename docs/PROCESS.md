@@ -113,6 +113,12 @@ One static page. `build.mjs` places the libraries and every app inside it, so it
 
 **Test trap:** strokes and throws looked broken on a slow test machine. Events fired at real finger speed showed they were fine.
 
+## 12. First fixes from real phones
+
+**Mistake:** nobody could tap the message box in Wren. The empty puzzle layer lay over the chat and took every tap. The tests had filled the box by script, which goes around layers. They now click and tap like a person.
+
+**Mistake:** the balloon game hid why AR failed. Browsers can report AR as supported when the phone's AR service is missing. The game now names the reason, says what to do, retries with fewer features and offers the camera view.
+
 ## What was tested
 
 - `npm test`: compression against Node's own zlib, every app packed and unpacked, QR limits, the relay
