@@ -6,6 +6,9 @@
 import http from 'node:http';
 import { createHash } from 'node:crypto';
 
+// The public server hangs up on payloads that are not shaped like PeerJS's own, so this one does too.
+const wellFormed = m => typeof m.payload?.sdp?.sdp === 'string' && m.payload.type === 'data' && typeof m.payload.connectionId === 'string';
+
 export function relay(port = 9000) {
   const clients = new Map();
   const server = http.createServer((q, r) => r.end('Relay is running.\n'));
@@ -33,7 +36,7 @@ export function relay(port = 9000) {
         if (op === 9) { frame(10, body); continue; }
         if (op > 2) continue;
         whole.push(body); if (!fin) { if (whole.length > 16) return sock.destroy(); continue; }
-        try { const m = JSON.parse(Buffer.concat(whole)); if (['OFFER', 'ANSWER'].includes(m.type)) clients.get(m.dst)?.({ type: m.type, src: id, payload: m.payload }); } catch { /* ignore junk */ }
+        try { const m = JSON.parse(Buffer.concat(whole)); if (['OFFER', 'ANSWER'].includes(m.type)) { if (!wellFormed(m)) { frame(8, Buffer.from([3, 232])); return sock.end(); } clients.get(m.dst)?.({ type: m.type, src: id, payload: m.payload }); } } catch { /* ignore junk */ }
         whole = [];
       }
     });

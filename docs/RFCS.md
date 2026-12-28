@@ -15,6 +15,15 @@
 | QR codes | ISO/IEC 18004 |
 | HTML, Fetch, URL, Compression Streams | WHATWG living standards |
 
+## Loose balloons
+
+| Job | Standard |
+|---|---|
+| Walk-around AR | W3C WebXR Device API, WebXR Augmented Reality Module |
+| Turning and shaking the phone | W3C Device Orientation and Motion |
+| Camera and microphone | W3C Media Capture and Streams |
+| 3D drawing | Khronos WebGL 2 |
+
 ## Installed app
 
 | Job | Standard |
@@ -56,6 +65,7 @@
 | Session setup (JSEP) | RFC 9429 |
 | Session descriptions (SDP) | RFC 8866 |
 | Finding a path (ICE, STUN) | RFC 8445, RFC 8489 |
+| Fallback path (TURN) | RFC 8656 |
 | Encryption (DTLS 1.3 or 1.2) | RFC 9147, RFC 6347 |
 | Transport (SCTP, and SCTP over DTLS) | RFC 9260, RFC 8261 |
 | Data channels, and opening them | RFC 8831, RFC 8832 |

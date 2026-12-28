@@ -6,9 +6,11 @@ Open `index.html` for the **builder**. It has an editor, a live preview, a size 
 
 | App | URL length | One QR code? | Source |
 |---|---|---|---|
+| Loose balloons, AR toys for children | 31,514 | no | `apps/balloons.html` |
+| Wren is typing, camera horror game | 75,774 | no | `src/wren/` |
 | Falling blocks | 2,874 | [yes](dist/qr/blocks.svg) | `apps/blocks.html` |
-| Same-link pong, live for two | 3,746 | no | `apps/pong.html` |
-| Pong for one QR, live for two | 2,154 | [yes](dist/qr/pong-mini.svg) | `apps/pong-mini.html` |
+| Same-link pong, live for two | 3,974 | no | `apps/pong.html` |
+| Pong for one QR, live for two | 2,310 | [yes](dist/qr/pong-mini.svg) | `apps/pong-mini.html` |
 | Biometric lock | 1,518 | [yes](dist/qr/lock.svg) | `apps/lock.html` |
 | Test bench, device and sensor checks | 8,882 | no | `apps/test-bench.html` |
 | Starscii for one QR | 2,946 | [yes](dist/qr/starscii-mini.svg) | `apps/starscii-mini.html` |
@@ -60,7 +62,7 @@ Both browsers turn the whole URL into a room number. The first one in waits unde
 - **The same URL is the same room.** Everyone who uses the plain URL from this repo shares one public room. Add a name for a private game: `data:text/html;base64,...#friday-night`.
 - The relay is the public PeerJS server by default. To use another, add `~wss://your-relay/` to the end on both sides.
 - `tools/relay.mjs` speaks plain `ws://`. Put it behind https for real use. Chrome blocks `data:` pages from reaching a relay on `localhost` or your home network.
-- Some office and mobile networks block direct connections. There is no TURN fallback.
+- Some office and mobile networks block direct connections. Pong then tries PeerJS's public TURN servers, which may be busy or blocked too.
 
 ## PIN lock: the string locks itself
 
@@ -98,6 +100,26 @@ Know the limits:
 - Anyone holding the URL can guess phrases for as long as they like, so use a long one.
 - It protects the app's contents. It is not a login: no server knows who opened it, and a link behind the lock is still an open link to anyone who learns it.
 - Whoever controls the site that hosts `unlock.html` could change it to steal what you unlock. Host it yourself. On `github.io`, all your Pages projects share one address.
+
+## Loose balloons
+
+Realistic toys floating in your room, for young children. No reading is needed.
+
+- **Toys:** air balloons, helium balloons on real strings, foil hearts and stars, bubbles, a beach ball, wobbly jelly, berries, and Tumble the pet, who chases, eats, naps and can be lifted by three balloons.
+- **Ways to play:** poke, throw, stroke, tug a string, hold a balloon until it pops, wave at the camera, blow at the microphone, shake the phone. There are 14 stickers to find.
+- **Three kinds of view, picked by what the device can do:** toys over the camera picture on any phone or computer; toys that stay put as the phone turns, using its motion sensors; and walk-around AR through WebXR, where the browser offers it (Chrome on many Android phones, not iPhones). Without a camera there is a drawn playroom.
+- Pictures and sound stay on the device. There are no ads, accounts, purchases or links.
+- In a raw `data:` URL the camera, microphone and motion are locked, so it plays in the drawn room.
+
+## Wren is typing
+
+You video-chat with Wren over your own camera picture. Something else keeps taking over the phone, and you win her back with puzzles. One of three beasts is picked for each game, there are 12 puzzles, and each beast has three endings.
+
+- **Play it from a hosted https page**, `apps/wren.html`. In a raw `data:` URL the camera and microphone are locked, so a drawn figure stands in and the camera and noise puzzles are skipped.
+- Picture, voice and messages stay in the page. A two second voice sample is kept in memory so the beast can play it back, and it is gone when the game ends.
+- If Chrome already has its on-device model, Wren uses it for some small talk. The game never downloads it.
+- Calm mode removes flashes and shaking. Exit and Escape always work. Typing something that sounds like real distress ends the game at once and answers plainly.
+- `src/wren/` holds the parts: camera effects, sound, sensors, puzzles, script and the page that directs them. `npm run build` joins them.
 
 ## Test bench: locked and unlocked
 

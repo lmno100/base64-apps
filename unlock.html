@@ -46,8 +46,11 @@ const PREFIX = 'data:text/html;base64,';
 
 // The page fetches its own URL, skips this loader, inflates the rest and becomes it.
 const LOADER = "<script>fetch(location).then(async r=>document.write(await new Response((await r.blob()).slice(%d).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()))<\/script><\u0021--";
-function loader(size) { // size is only given when other bytes follow the page
-  let at = 0, s; for (let i = 0; i < 5; i++) { s = LOADER.replace('%d', size ? at + ',' + (at + size) : at); at = s.length; } return s;
+// Scripts that wait for the end of the page (modules, defer, load events) need it closed. Most apps do not, and leaving it out saves room.
+const WAITS = /type=["']?module|\sdefer[\s>=]|DOMContentLoaded|\bonload\b|['"]load['"]/i;
+function loader(size, close) { // size is only given when other bytes follow the page
+  const LOAD = close ? LOADER.replace('async r=>document', 'async r=>{document').replace('.text()))', '.text());document.close()})') : LOADER;
+  let at = 0, s; for (let i = 0; i < 5; i++) { s = LOAD.replace('%d', size ? at + ',' + (at + size) : at); at = s.length; } return s;
 }
 
 const enc = s => new TextEncoder().encode(s), dec = b => new TextDecoder().decode(b);
@@ -63,7 +66,7 @@ function pack(html, { trim = false } = {}) {
 }
 // tail: extra bytes to carry after the page, which the page can read back from its own URL
 function wrap(src, tail) {
-  const body = deflate(src), head = enc(loader(tail ? body.length : 0)), raw = new Uint8Array(head.length + body.length + (tail ? tail.length : 0));
+  const body = deflate(src), head = enc(loader(tail ? body.length : 0, WAITS.test(dec(src)))), raw = new Uint8Array(head.length + body.length + (tail ? tail.length : 0));
   raw.set(head); raw.set(body, head.length); if (tail) raw.set(tail, head.length + body.length);
   const small = tail || raw.length < src.length ? raw : src; // tiny pages are shorter without the loader
   const url = PREFIX + toBase64(small);

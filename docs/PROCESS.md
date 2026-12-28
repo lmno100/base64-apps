@@ -52,6 +52,8 @@ The largest QR code holds 2,953 bytes. Starscii was rewritten small, then trimme
 
 **Found out:** Chrome blocks a `data:` page from reaching a relay on the local network.
 
+**Mistake:** pong worked with our own relay and failed on the public one, which hangs up on any message not shaped like PeerJS's own. Our relay was too forgiving. It now refuses the same messages, and the tests cover it.
+
 ## 6. The builder
 
 One static page. `build.mjs` places the libraries and every app inside it, so it also works from a double-click with no network. Previews run in a sandboxed frame with its own origin, close to how a real `data:` page behaves.
@@ -83,6 +85,34 @@ One static page. `build.mjs` places the libraries and every app inside it, so it
 - Every algorithm was compared with Node's own before it went near a page.
 - The lock page keeps its names inside a block. `document.write` keeps old top-level names alive, and they would clash with the app's.
 
+## 10. Wren is typing
+
+- A short contract file came first: what each module must export, the three beasts, and the safety rules. Then five agents built camera effects, sound, sensors, puzzles and dialogue at the same time while the director was written against the contract.
+- The person you save and the person you chat with are the same. That one idea links the small talk, the whispers and the endings.
+- A normal chat has to feel good first, so the writing got the most care. Fear comes from her not noticing.
+- Puzzles use whatever the device allows. Six need no permission at all, so the game works with everything refused.
+- If a puzzle breaks, it counts as a win.
+
+**Mistake:** a message typed while Wren was mid-sentence waited in line, which was wrong for someone typing about real distress. That check now runs the moment a message is sent.
+
+**Mistake:** a perfect run filled in the beast's whole name, so the final ritual solved itself. Only a test that expected a loss there caught it.
+
+**Mistake:** a line comment at the end of a one-line block swallowed the code after it. The page did not start.
+
+**Mistake:** module scripts never ran from a `data:` URL, because the loader did not close the page it wrote. The packer now closes it for any app that waits for the page to finish.
+
+## 11. Loose balloons
+
+- WebXR alone would have left out every iPhone, so the same toys run in three views: camera picture, turning phone, and walk-around AR. Only the camera matrix changes.
+- The balloons look real because they reflect the live camera picture and take their brightness and tint from it. A window-shaped highlight, deeper colour at the edges and a soft shadow on the floor do the rest.
+- Strings are 17 linked points. A held string pulls the balloon, so Tumble can be carried off with no special animation.
+- Waving works by comparing two 32 by 24 pictures. If most of the picture changes, the phone moved and it is ignored.
+- It has its own small WebGL renderer, so it needs no 3D library.
+
+**Mistake:** bubbles came out striped, because a scaled normal was used without being shortened to length one.
+
+**Test trap:** strokes and throws looked broken on a slow test machine. Events fired at real finger speed showed they were fine.
+
 ## What was tested
 
 - `npm test`: compression against Node's own zlib, every app packed and unpacked, QR limits, the relay
@@ -90,6 +120,10 @@ One static page. `build.mjs` places the libraries and every app inside it, so it
 - In desktop Chromium 159: every packed app opened, both pong versions played live between two separate browsers, including leaving and rejoining
 
 The installed app was tested in Chromium on localhost: no install errors, every page opened with the server switched off, and an update arrived and was applied by hand.
+
+Loose balloons was tested in Chromium with a simulated camera, microphone and motion sensor. Walk-around AR ran against a stand-in session, not a real one.
+
+Wren was played automatically in Chromium to all three endings, with a simulated camera and microphone and with both refused.
 
 The PIN lock was tested in Chromium from real `data:` URLs: right PIN, wrong PIN, a cut-short URL, and live pong through a locked URL.
 
@@ -99,7 +133,9 @@ For the live test, players met through `tools/relay.mjs` on one computer, with C
 
 ## Not tested yet
 
-- Pong through the public PeerJS server, or between two different networks
+- Loose balloons on a real phone, in real AR, and with real children
+- Wren on a real phone, with a real face, voice, vibration and motion sensors
+- Pong between two real devices on different networks
 - Real phones and phone cameras, Safari and Firefox
 - Installing on a real phone, or from a hosted https page
 - The PIN lock on phones, in Safari and in Firefox

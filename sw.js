@@ -1,6 +1,6 @@
 // Keeps the whole project on the device so the installed app works offline.
 // build.mjs fills in the file list and a version made from the files' contents.
-const VERSION = '202973a0693c', FILES = ['./', 'index.html', 'unlock.html', 'manifest.webmanifest', 'apps/blocks.html', 'apps/pong.html', 'apps/pong-mini.html', 'apps/lock.html', 'apps/test-bench.html', 'apps/starscii-mini.html', 'apps/starscii.html', 'apps/blank.html', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'], NAME = 'base64-apps-', CACHE = NAME + VERSION;
+const VERSION = '6399ba476e84', FILES = ['./', 'index.html', 'unlock.html', 'manifest.webmanifest', 'apps/blocks.html', 'apps/balloons.html', 'apps/wren.html', 'apps/pong.html', 'apps/pong-mini.html', 'apps/lock.html', 'apps/test-bench.html', 'apps/starscii-mini.html', 'apps/starscii.html', 'apps/blank.html', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'], NAME = 'base64-apps-', CACHE = NAME + VERSION;
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(NAME) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'update') self.skipWaiting(); });

@@ -11,6 +11,9 @@ import { pack } from './lib/pack.js';
 import { qrSVG } from './lib/qr.js';
 const here = new URL('.', import.meta.url), read = p => fs.readFileSync(new URL(p, here), 'utf8'), write = (p, s) => fs.writeFileSync(new URL(p, here), s);
 fs.rmSync(new URL('dist', here), { recursive: true, force: true }); fs.mkdirSync(new URL('dist/qr', here), { recursive: true });
+// Wren is written as separate modules in src/wren and joined into one page here
+const part = f => read(`src/wren/${f}.js`).replace(/^export /gm, '').replace(/<\/script/gi, '<\\/script');
+write('apps/wren.html', read('src/wren/page.html').replace('/*__MODULES__*/', () => ['fx', 'sound', 'sensors', 'trials', 'script'].map(part).join('\n')));
 const apps = JSON.parse(read('apps/apps.json')).map(a => {
   const html = read(`apps/${a.id}.html`), p = pack(html.replace('__GATE__', ''));
   write(`dist/${a.id}.url.txt`, p.url); if (p.fitsQR) write(`dist/qr/${a.id}.svg`, qrSVG(p.url));

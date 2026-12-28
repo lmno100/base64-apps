@@ -35,5 +35,6 @@ These are not bundled. The apps reach them from the player's browser.
 
 - **PeerJS public server** (`0.peerjs.com`): both pong versions, only so two players can find each other.
 - **Google public STUN server** (`stun.l.google.com`): both pong versions, so each browser learns its public address.
-- **Google Fonts**: full Starscii only.
+- **PeerJS public TURN servers** (`eu-0` and `us-0.turn.peerjs.com`): both pong versions, only when a direct connection fails. The game data then passes through them, encrypted.
+- **Google Fonts**: full Starscii, Wren is typing and Loose balloons.
 - **picsum.photos**: full Starscii, only when someone presses Random photo.

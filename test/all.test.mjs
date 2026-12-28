@@ -41,6 +41,10 @@ test('PIN lock: every algorithm matches Node, and only the right PIN opens it', 
   const t = pinCore.shut('4829', m, s); same(pinCore.open('4829', t), m); assert.equal(pinCore.open('4828', t), false); t[60] ^= 1; assert.equal(pinCore.open('4829', t), false);
   const l = lockWithPin(html('blank'), '482913'); assert.ok(!Buffer.from(l.url.split(',')[1], 'base64').includes('Tap me')); assert.match(await unpack(l.url), /<title>Locked/); assert.throws(() => lockWithPin('x', '123'));
 });
+test('apps that wait for the end of the page get it closed', async () => {
+  const b = u => Buffer.from(u.split(',')[1], 'base64').toString('latin1'), m = '<title>x</title><script type="module">' + 'document.title = 1;'.repeat(40) + '</script>';
+  assert.match(b(pack(m).url), /document\.close\(\)\}\)<\/script>/); assert.equal(await unpack(pack(m).url), m); assert.doesNotMatch(b(pack(html('blocks')).url).slice(0, 220), /document\.close/);
+});
 test('the QR editions still fit one QR code', () => { for (const id of ['blocks', 'pong-mini', 'lock', 'starscii-mini', 'blank']) assert.ok(pack(html(id)).length <= QR_LIMIT, id); });
 test('QR sizes, and the limit', () => { assert.equal(qr('a').length, 21); assert.equal(qr('a'.repeat(2953)).length, 177); assert.throws(() => qr('a'.repeat(2954))); });
 test('trim keeps code and drops comment lines', () => assert.equal(trimSource('  a\n\n  // no\n  b // yes'), 'a\nb // yes'));
@@ -50,6 +54,7 @@ test('relay pairs two players and passes messages', { skip: typeof WebSocket ===
   const a = await open('room'); assert.equal((await a.next()).type, 'OPEN');
   const x = await open('room'); assert.equal((await x.next()).type, 'ID-TAKEN');
   const b = await open('guest'); assert.equal((await b.next()).type, 'OPEN');
-  b.send(JSON.stringify({ type: 'OFFER', dst: 'room', payload: 'x'.repeat(9000) })); const m = await a.next(); assert.equal(m.src, 'guest'); assert.equal(m.payload.length, 9000);
+  b.send(JSON.stringify({ type: 'OFFER', dst: 'room', payload: { sdp: { type: 'offer', sdp: 'x'.repeat(9000) }, type: 'data', connectionId: 'dc_1' } })); const m = await a.next(); assert.equal(m.src, 'guest'); assert.equal(m.payload.sdp.sdp.length, 9000);
+  const shut = new Promise(ok => b.onclose = ok); b.send(JSON.stringify({ type: 'OFFER', dst: 'room', payload: { type: 'offer', sdp: 'x' } })); await shut;
   a.close(); b.close(); s.closeAllConnections(); s.close();
 });

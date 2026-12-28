@@ -15,6 +15,8 @@
     { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Loose balloons", "url": "apps/balloons.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Wren is typing", "url": "apps/wren.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Falling blocks", "url": "apps/blocks.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Same-link pong", "url": "apps/pong.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Starscii", "url": "apps/starscii.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
