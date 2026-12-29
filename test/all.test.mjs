@@ -112,3 +112,9 @@ test('both camera apps carry the current lib/sight.js, and the hunt asks for sen
   const f = fs.readFileSync(new URL('../lib/sight.js', import.meta.url), 'utf8').trim(); for (const id of ['looker', 'hunt']) assert.ok(html(id).includes(f), id + ': run npm run build');
   const s = html('hunt'), places = new Function('return ' + /const PLACES = (\{[^}]+\})/.exec(s)[1])(); for (const p in places) { assert.ok(places[p].length >= 10, p); assert.equal(new Set(places[p]).size, places[p].length, p); for (const k of places[p]) assert.ok(k > 0 && k < 80 && ![2, 3, 5, 7, 9, 43, 67].includes(k), p + ' ' + k); }
 });
+
+test('the scratch needle plays the clip at the speed of the hand, both ways, and is silent when still', () => {
+  const make = new Function('return ' + /function makeDeck[\s\S]*?\n}\n/.exec(html('scratch'))[0])(), SR = 48000, n = 44100 * 4, L = Float32Array.from({ length: n }, (_, i) => Math.sin(2 * Math.PI * 500 * i / 44100));
+  for (const speed of [1, -1, 2.5, .4]) { const d = make(SR), out = new Float32Array(SR * .8), a = new Float32Array(128), b = new Float32Array(128); d.tell({ clip: { L, sr: 44100, at: 1 } }); d.tell({ grab: 1 }); let next = 0; for (let i = 0; i + 128 <= out.length; i += 128) { while (next <= i / 48) { d.tell({ move: speed * .0167, ms: 16.7 }); next += 16.7; } d.fill(a, b, 128); out.set(a, i); }
+    let z = 0; for (let i = SR * .3; i < out.length; i++) if (out[i - 1] <= 0 && out[i] > 0) z++; const hz = z / .5; assert.ok(Math.abs(hz / (500 * Math.abs(speed)) - 1) < .02, speed + ': ' + hz); const rest = new Float32Array(SR); d.fill(rest, new Float32Array(SR), SR); assert.ok(Math.max(...rest.subarray(SR / 2).map(Math.abs)) < .001); }
+});

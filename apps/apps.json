@@ -11,6 +11,7 @@
   {"id": "pong-mini", "name": "Pong for one QR", "note": "The same live game with the extras removed, small enough for one QR code. It can't join a game of the bigger version."},
   {"id": "lock", "name": "Biometric lock", "note": "Puts an app behind your fingerprint, face or device PIN. Run it once to set up, and it gives you the locked URL. To lock any other app here, open it and press Lock."},
   {"id": "test-bench", "name": "Test bench", "note": "Checks screen, touch, speakers, camera, sensors, USB and more. A data: page is locked down, so host the .html file on https to test the camera, microphone and sensors."},
+  {"id": "scratch", "name": "Scratch that", "note": "Record or choose a short video, then drag the picture to scratch it like a record. The sound is the video's own. Add a beat, record your scratch, and save or share it. Press Full page: the preview has no camera and forgets your clips."},
   {"id": "starscii-mini", "name": "Starscii for one QR", "note": "Rebuilds a photo from stars, with scratching and five-second recording."},
   {"id": "starscii", "name": "Starscii, full", "note": "The whole star picture studio. Too big for a QR code, so copy the URL."},
   {"id": "blank", "name": "Blank starter", "note": "A page with one button. Start here."}

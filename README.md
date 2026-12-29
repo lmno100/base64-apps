@@ -10,6 +10,7 @@ Open `index.html` for the **builder**. It has an editor, a live preview, a size 
 | Wren is typing, camera horror game | 75,774 | no | `src/wren/` |
 | What's that?, live object cut-outs | 62,498 | no | `apps/looker.html` |
 | Go find it, camera scavenger hunt | 19,994 | no | `apps/hunt.html` |
+| Scratch that, scratch a video like a record | 23,402 | no | `apps/scratch.html` |
 | Falling blocks | 2,874 | [yes](dist/qr/blocks.svg) | `apps/blocks.html` |
 | Same-link pong, live for two | 3,974 | no | `apps/pong.html` |
 | Pong for one QR, live for two | 2,310 | [yes](dist/qr/pong-mini.svg) | `apps/pong-mini.html` |
@@ -181,6 +182,11 @@ It needs an https page or localhost. A `data:` URL has no camera, and the previe
 It uses the finder and the cutter, about 20 MB of models. Knives, phones and anything in the road are never asked for.
 
 Both apps share `lib/sight.js`, which the build copies into them.
+
+## Scratch that
+`apps/scratch.html`: record up to 15 seconds with either camera, or choose a video, then drag the picture to scratch it. What you hear is the clip's own sound, forwards and backwards at the speed of your hand, and the picture follows. **Hold to cut** silences the clip like a DJ's fader. **Beat** plays one of four built-in beats underneath. **Record** films the scratch for up to a minute, to save or share.
+
+Clips are kept in the browser with IndexedDB until you delete them. Nothing is uploaded, and it needs no downloads. On a computer: drag with the mouse, hold the arrow keys, Space to stop or play, C to cut.
 
 ## The switches these features need
 | Feature | Switch |

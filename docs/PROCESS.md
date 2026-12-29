@@ -201,6 +201,20 @@ The first What's that? ran as fast as it could, for ever. Measured with stand-in
 
 The scavenger hunt came from the same request. It needs the finder only while someone is hunting, and nothing between finds, so it is the coolest of the two. The finder is asked about one thing, which lets a weaker match count if it holds for about a second.
 
+## 19. Scratching a video
+Moving a `<video>` back and forth cannot work: it seeks in jumps, and has no sound in reverse. So the clip is taken apart first. The sound becomes plain samples and every frame a small JPEG.
+
+- **The needle is the clock.** An AudioWorklet moves a position over the samples, one sample at a time. The picture is drawn from wherever the needle says it is, so the two cannot drift.
+- **Hands are jerky, sound is not.** A finger is reported 60 to 120 times a second. Each step is spread over the time it took, and what is left joins the next step, so the steps are not heard. A needle that stands still is silent.
+- **Fast is averaged.** Above normal speed, neighbouring samples are averaged. Skipping them makes harsh false notes.
+- **Frames are unpacked near the needle only**, ahead in the direction of travel. All 15 seconds at once would need over 900 MB.
+
+Measured with a tone: the pitch matched the hand's speed within half a percent from 0.4 to 2.5 times normal, both ways, 4 to 8 ms behind the finger. Measured in the saved file, with a video whose brightness and pitch both tell the time: the waves heard and the distance the picture travelled agreed within 2%.
+
+Two faults showed up only in the measurements. The browser's compressor raises the volume by itself and was clipping the recording. A captured canvas also arrives later than its sound, so the recorded sound is held back 70 ms.
+
+Not tested: real phones, Safari, and sharing to a real app.
+
 ## What was tested
 
 - `npm test`: compression against Node's own zlib, every app packed and unpacked, QR limits, the relay
