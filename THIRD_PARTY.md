@@ -29,6 +29,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## WordNet 3.0 definitions
+
+Used in `apps/looker.html`, shortened, with some rewritten. Copyright 2006 by Princeton University. The full licence is in `tools/names/WORDNET-LICENSE`. `tools/names/labels.json` is the ImageNet class list from https://github.com/raghakot/keras-vis (MIT).
+
 ## Services the apps can contact
 
 These are not bundled. The apps reach them from the player's browser.
@@ -37,4 +41,6 @@ These are not bundled. The apps reach them from the player's browser.
 - **Google public STUN server** (`stun.l.google.com`): both pong versions, so each browser learns its public address.
 - **PeerJS public TURN servers** (`eu-0` and `us-0.turn.peerjs.com`): both pong versions, only when a direct connection fails. The game data then passes through them, encrypted.
 - **Google Fonts**: full Starscii, Wren is typing and Loose balloons.
+- **jsDelivr and Hugging Face**: What's that? downloads its library and three models after you press start. The builder's optional writer does the same.
+- **Wikipedia**: What's that? when you press Look it up, and quizzes the builder makes from a topic.
 - **picsum.photos**: full Starscii, only when someone presses Random photo.

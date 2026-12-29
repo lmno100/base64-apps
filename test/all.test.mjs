@@ -100,3 +100,10 @@ test('a small model writes only lists and stories, and its habits are cleaned up
   assert.deepEqual(lines('Sure! Here you go:\n1. **Tent:** to sleep in\n- Map\n3) "Torch".'), ['Tent', 'Map', 'Torch']); const asked = [], mind = level => ({ level, ask: async q => { asked.push(q.prompt); return /List 2/.test(q.prompt) ? '1. Knock\n2. Run away' : /List/.test(q.prompt) ? '1. Sand\n2. Prime\n3. sand\n4. Paint' : 'You see a light in the window. It blinks twice. Then'; } });
   const l = await fromIdea('a checklist for painting a room', mind(1)); assert.deepEqual(recipeIn(l.html).data.items, ['Sand', 'Prime', 'Paint']); assert.equal((await fromIdea('a haunted lighthouse story', mind(1))).by, 'stock'); const s = await fromIdea('a haunted lighthouse story', mind(2)); assert.equal(s.by, 'model'); const sc = recipeIn(s.html).data.scenes; assert.equal(sc.length, 7); assert.ok(sc.every(x => x.text.endsWith('twice.'))); await assert.rejects(fromIdea('a checklist for painting a room', null), e => e.need === true); assert.ok(asked.every(p => p.length < 900));
 });
+
+test('the looker: names, families and definitions line up', () => {
+  const s = html('looker'), every = /const EVERYDAY = `([^`]+)`/.exec(s)[1].split('\n').map(l => l.split('|')), things = /const THINGS = `([^`]+)`/.exec(s)[1].split('\n').map(l => l.split('|'));
+  assert.equal(every.length, 80); assert.ok(every.every(e => e.length >= 3 && e.every(Boolean))); assert.equal(every[65][0], 'remote control'); assert.equal(every[79][0], 'toothbrush');
+  assert.equal(things.length, 1000); assert.ok(things.filter(t => t[0]).every(t => t.length === 2 && t[1].length < 140)); assert.equal(things[292][0], 'tiger'); assert.equal(things[504][0], 'coffee mug'); assert.equal(things[805][0], 'soccer ball');
+  const finer = new Function('return ' + /const FINER = (\{[^}]+\})/.exec(s)[1])(); assert.ok(!finer[0], 'people get no finer name'); for (const k in finer) for (const n of finer[k].match(/\d+/g)) assert.ok(things[n][0], every[k][0] + ' ' + n);
+});

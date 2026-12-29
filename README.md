@@ -8,6 +8,7 @@ Open `index.html` for the **builder**. It has an editor, a live preview, a size 
 |---|---|---|---|
 | Loose balloons, AR toys for children | 31,514 | no | `apps/balloons.html` |
 | Wren is typing, camera horror game | 75,774 | no | `src/wren/` |
+| What's that?, live object cut-outs | 58,514 | no | `apps/looker.html` |
 | Falling blocks | 2,874 | [yes](dist/qr/blocks.svg) | `apps/blocks.html` |
 | Same-link pong, live for two | 3,974 | no | `apps/pong.html` |
 | Pong for one QR, live for two | 2,310 | [yes](dist/qr/pong-mini.svg) | `apps/pong-mini.html` |
@@ -159,6 +160,19 @@ Each shows the code behind what you just did. Both work in any browser, because 
 `apps/brain.html` explains [WebNN](https://webmachinelearning.github.io/webnn-intro/), which lets a page run neural networks on the device's own chips. Four games: draw doodles for a trained network to recognise, find the nine numbers behind a picture filter (then point it at your camera), wire a small brain that separates dots, and bet on JavaScript against WebNN in a speed race. Where WebNN is missing, plain JavaScript does the same sums and the page says so. The race then uses recorded times.
 
 WebNN sits behind `chrome://flags/#web-machine-learning-neural-network` in Chrome, and the same name in Edge. Its public trials ended in 2026.
+
+## What's that?
+`apps/looker.html`: point the camera at something and it is cut out of the picture, named and explained while you move. Tap a label to follow one thing. **Snip it** turns it into a sticker for an album you can save as a picture. It also works on a photo.
+
+| Job | Model | Size | Licence |
+|---|---|---|---|
+| Find 80 everyday things | [D-FINE nano](https://huggingface.co/onnx-community/dfine_n_coco-ONNX) | 15.3 MB | Apache 2.0 |
+| Cut one out | [U²-Netp](https://huggingface.co/BritishWerewolf/U-2-Netp) | 4.6 MB | Apache 2.0 |
+| Give it a finer name, from 983 | [MobileNetV4 small](https://huggingface.co/onnx-community/mobilenetv4_conv_small.e2400_r224_in1k) | 15.2 MB | Apache 2.0 |
+
+[Transformers.js](https://github.com/huggingface/transformers.js) runs them on the graphics chip through WebGPU, or on the main processor where that is missing. The camera picture never leaves the device. **Look it up** sends one word to Wikipedia. The definitions are inside the page: 80 written by hand with Spanish names, the rest from WordNet through `tools/names/make.py`.
+
+It needs an https page or localhost. A `data:` URL has no camera, and the preview inside a Claude artifact blocks the model download.
 
 ## The switches these features need
 | Feature | Switch |

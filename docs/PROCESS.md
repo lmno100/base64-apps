@@ -162,6 +162,28 @@ So the model moved to the end of the line. Most ideas already contain the app, f
 
 Tested: every step in Chromium with stand-in answers, the models above for real on a processor, and the Wikipedia step for real on volcanoes, dinosaurs and Rome. Not tested: the in-page writer on a graphics chip or a phone, and LFM3.
 
+## 17. Point, cut out, define
+The request started from a link to Phi-3 Mini in ONNX, which is a chat model. The part worth taking was the idea behind it: Transformers.js running small ONNX models in the page.
+
+Candidates were run for real in a plain web page on two processor cores, before any design.
+
+| Model | Job | Time each | Verdict |
+|---|---|---|---|
+| D-FINE nano at 640 px | find | about 340 ms | kept. At 320 px it lost the cat |
+| SlimSAM, point prompts | cut out | 8.3 s, then 260 ms | dropped. Slow, and it cut out the blanket |
+| U²-Netp on each found box | cut out | about 1.5 s | kept. Clean outlines from 4.6 MB |
+| MobileNetV4 small | finer name | about 30 to 60 ms | kept. MobileNetV2 called a remote control a harmonica |
+
+- **Three small models beat one big one.** The finder says where, the scissors only ever see one object, and the namer adds "corgi" to "dog".
+- **Names are fenced in.** A finer name must belong to the same family, so a table never becomes a plate. People are never given a finer name. "Tandem" was removed after ordinary bicycles kept getting it.
+- **Things with no word.** If the finder sees nothing, whatever stands in the middle is cut out anyway and the namer has a try. The tiger in the test photo was missed by the finder and named this way.
+- **Two workers.** Finding and cutting run side by side, so a slow cut never freezes the labels. Between cuts, the outline rides on the moving box.
+- **Failures are contained.** One wrong input size broke every later run on the page. Any failure now replaces the whole worker, and moves from the graphics chip to the processor.
+- **Snip uses its own frame.** The sticker is cut from the exact frame you pressed on, however slow the device is.
+- **Definitions, not chat.** WordNet has a line for every name, needs no model and cannot make things up. Odd entries were rewritten. Its Spanish was patchy, and some of it was wrong, so only the 80 handwritten names have Spanish.
+
+Tested: the models and the app's engine code for real on a processor with six photos. The whole app in Chromium with a simulated camera and stand-in models that read the pixels: tracking, mirroring, photos, album, a refused camera, a blocked download, and a graphics chip that fails. Not tested: real phones, real graphics chips, or the whole app and the real models together.
+
 ## What was tested
 
 - `npm test`: compression against Node's own zlib, every app packed and unpacked, QR limits, the relay
