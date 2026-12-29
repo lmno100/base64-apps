@@ -9,6 +9,9 @@ import crypto from 'node:crypto';
 import { pinCore, lockWithPin } from '../lib/pin.js';
 import { relay } from '../tools/relay.mjs';
 import { KINDS, cook, checkRecipe, readJSON, makeApp, recipeIn, askRecipe, askKind, guessKind } from '../lib/recipes.js';
+import { draft, tweak } from '../lib/draft.js';
+import { riddle, topicOf, lookUp } from '../lib/facts.js';
+import { fromIdea, lines } from '../lib/writer.js';
 const apps = JSON.parse(fs.readFileSync(new URL('../apps/apps.json', import.meta.url))), html = id => fs.readFileSync(new URL(`../apps/${id}.html`, import.meta.url), 'utf8');
 
 test('DEFLATE output is valid for awkward inputs', () => {
@@ -78,3 +81,22 @@ test('an idea becomes an app, with one retry', async () => {
 });
 
 test('the switch panel in every app matches lib/flags.js', () => { const f = fs.readFileSync(new URL('../lib/flags.js', import.meta.url), 'utf8').trim(); for (const id of ['robots', 'butler', 'brain']) assert.ok(html(id).includes(f), id + ': run npm run build'); });
+
+test('most ideas need no model at all', () => {
+  const is = (idea, kind, level, check) => { const d = draft(idea); assert.equal(d.kind, kind, idea); assert.equal(d.level, level, idea); if (level !== 'blank') checkRecipe(kind, d.data); if (check) assert.ok(check(d.data), idea + ' ' + JSON.stringify(d.data).slice(0, 200)); };
+  is('tacos, pizza or sushi', 'picker', 'whole', d => d.choices.join() === 'Tacos,Pizza,Sushi'); is('elegir entre playa, monta\u00f1a o ciudad', 'picker', 'whole', d => d.choices.length === 3); is('25 min work, 5 min break, 4 rounds', 'timer', 'whole', d => d.rounds === 4 && d.steps[0].seconds === 1500 && d.steps[1].name === 'Break');
+  is('drink 8 glasses of water a day', 'counter', 'whole', d => d.things[0].name === 'Glasses' && d.things[0].goal === 8); is('split the bill with a tip', 'calc', 'whole'); is('a farm memory game', 'match', 'whole'); is('flashcards for French animals', 'cards', 'whole', d => d.cards.some(c => c.front === 'horse' && c.back === 'cheval')); is('Spanish quiz', 'quiz', 'whole');
+  is('7 times table quiz', 'quiz', 'whole', d => d.questions.every(q => { const m = /7 \u00d7 (\d+)/.exec(q.q); return +q.answer === 7 * m[1] && q.options.length === 3; })); is('math quiz', 'quiz', 'whole', d => d.questions.every(q => { const [, a, o, b] = /(\d+) (.) (\d+)/.exec(q.q); return +q.answer === { '+': +a + +b, '\u2212': a - b, '\u00d7': a * b }[o]; })); is('learn the capitals of Europe', 'cards', 'whole', d => d.cards.some(c => c.back === 'Lisbon'));
+  is('a checklist for painting a room: sand, prime, paint', 'checklist', 'whole', d => d.items.length === 3); is('a haunted lighthouse story', 'story', 'stock', d => /haunted lighthouse/.test(d.scenes[0].text)); is('a quiz about volcanoes', 'quiz', 'blank'); is('a checklist for painting a room', 'checklist', 'blank');
+});
+test('small changes need no model', () => { const r = { kind: 'picker', data: KINDS.picker.sample }; assert.equal(tweak(r, 'make it blue').color, 'sea'); assert.equal(tweak(r, 'call it Friday fun').title, 'Friday fun'); assert.ok(tweak(r, 'add nachos and ramen').choices.includes('Ramen')); assert.ok(!tweak(r, 'remove soup').choices.includes('Soup')); assert.equal(tweak(r, 'add more choices'), null); assert.equal(r.data.choices.length, 5); });
+test('Wikipedia sentences become riddles that hide the answer', async () => {
+  assert.equal(riddle('Magma', 'Magma (from Greek (x)) is the molten natural material from which all igneous rocks are formed.').clue, 'It is the molten natural material from which all igneous rocks are formed.'); assert.doesNotMatch(riddle('Shield volcano', 'A shield volcano is a type of volcano named for its low profile, resembling a shield lying down.').clue, /shield/i); assert.equal(riddle('X', 'Nothing useful.'), null); assert.equal(topicOf('dinosaur quiz for kids'), 'dinosaur'); assert.equal(topicOf('cuestionario sobre volcanes de Guatemala'), 'volcanes de Guatemala');
+  const pages = ['Lava', 'Magma', 'Crater', 'Caldera', 'Suicide rock'].map((title, i) => ({ title, index: i + 1, extract: `${title} is a feature of volcanoes that has its own long description here number ${i}.` })).concat({ title: 'Volcano', index: 6, extract: 'Volcano is a 1997 American disaster film directed by somebody.' }), urls = []; const get = async u => { urls.push(u); return { ok: true, json: async () => ({ query: { pages } }) }; };
+  const w = await lookUp('a quiz about volcanoes', { get }); assert.equal(urls.length, 2); assert.deepEqual(w.items.map(i => i.name).sort(), ['Caldera', 'Crater', 'Lava', 'Magma']); const r = await fromIdea('a quiz about volcanoes', null, { look: i => lookUp(i, { get }) }); assert.equal(r.by, 'wiki'); assert.match(r.html, /CC BY-SA/); for (const q of recipeIn(r.html).data.questions) assert.ok(q.options.includes(q.answer));
+  await assert.rejects(fromIdea('a quiz about volcanoes', null, { look: async () => { throw new Error('x'); } }), /could not be reached/);
+});
+test('a small model writes only lists and stories, and its habits are cleaned up', async () => {
+  assert.deepEqual(lines('Sure! Here you go:\n1. **Tent:** to sleep in\n- Map\n3) "Torch".'), ['Tent', 'Map', 'Torch']); const asked = [], mind = level => ({ level, ask: async q => { asked.push(q.prompt); return /List 2/.test(q.prompt) ? '1. Knock\n2. Run away' : /List/.test(q.prompt) ? '1. Sand\n2. Prime\n3. sand\n4. Paint' : 'You see a light in the window. It blinks twice. Then'; } });
+  const l = await fromIdea('a checklist for painting a room', mind(1)); assert.deepEqual(recipeIn(l.html).data.items, ['Sand', 'Prime', 'Paint']); assert.equal((await fromIdea('a haunted lighthouse story', mind(1))).by, 'stock'); const s = await fromIdea('a haunted lighthouse story', mind(2)); assert.equal(s.by, 'model'); const sc = recipeIn(s.html).data.scenes; assert.equal(sc.length, 7); assert.ok(sc.every(x => x.text.endsWith('twice.'))); await assert.rejects(fromIdea('a checklist for painting a room', null), e => e.need === true); assert.ok(asked.every(p => p.length < 900));
+});

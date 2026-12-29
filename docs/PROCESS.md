@@ -146,6 +146,22 @@ Tested: both games played to the end in Chromium at phone size, every wrong answ
 
 Tested with the real WebNN in Chromium 159 on its processor, including the camera loop with a test camera, and again in plain JavaScript. Not tested on graphics chips, AI chips or phones.
 
+## 16. A better way to use a small model: hardly at all
+The request: a better way for a small model to build mini apps, perhaps with Transformers.js.
+
+Real models were run in a plain web page, on two processor cores.
+
+- **Qwen2.5 0.5B, answering in JSON.** It copied the example's question, translated "chickens" as "sheep", and once filled a packing list with Java code.
+- **Qwen3 0.6B, plain lines.** Decent lists in English and Spanish, about 10 seconds each. But "apple" in Spanish became "aplicable", and Triceratops became marine life. Asked for a form, it copied the form.
+
+So the model moved to the end of the line. Most ideas already contain the app, facts come from places that have them, and a small model is only asked to "list some things" or "say one thing". The code owns the structure: a story always has one start, two turns and four endings.
+
+- **Quizzes without a model.** Wikipedia's first sentences become riddles with the answer hidden. Wrong answers are the other articles' titles, so they are always believable.
+- **Search by relevance, not popularity.** The popular ranking mixed in celebrities and unsuitable pages. A word filter and a rule against films and comics do the rest.
+- **One worker, ended when needed.** A failed load broke every later load on the same page, and a second load ran out of memory.
+
+Tested: every step in Chromium with stand-in answers, the models above for real on a processor, and the Wikipedia step for real on volcanoes, dinosaurs and Rome. Not tested: the in-page writer on a graphics chip or a phone, and LFM3.
+
 ## What was tested
 
 - `npm test`: compression against Node's own zlib, every app packed and unpacked, QR limits, the relay

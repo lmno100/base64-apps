@@ -65,17 +65,23 @@ Both browsers turn the whole URL into a room number. The first one in waits unde
 - Some office and mobile networks block direct connections. Pong then tries PeerJS's public TURN servers, which may be busy or blocked too.
 
 ## Make an app from an idea
-Type an idea at the top of the builder, such as "a quiz about volcanoes", and press **Make it**. The result opens in the preview and is kept under Yours. **Change this one** adjusts it: type "harder questions" or "make it blue".
+Type an idea at the top of the builder and press **Make it**. The builder uses the simplest thing that works, in this order:
 
-| Where | What makes the app |
-|---|---|
-| The Android app in `android/` | Gemini Nano on the phone, offline, on [phones that support it](https://developers.google.com/ml-kit/genai#prompt-device) |
-| Chrome on a computer | Gemini Nano in the browser, offline, if the computer is strong enough |
-| Anywhere else | Any AI chat: copy the instructions, paste the answer back |
+| Step | Good for | Example |
+|---|---|---|
+| 1. Your own words | Pickers, timers, counters, lists you name | "tacos, pizza or sushi", "25 min work, 5 min break, 4 rounds" |
+| 2. Facts built in | Basic words in five languages, sums, capitals, common formulas, emoji games, stories | "flashcards for French animals", "7 times table quiz" |
+| 3. Wikipedia | Quizzes and cards on most topics | "a quiz about volcanoes" |
+| 4. A model | Lists and stories on any topic | "a checklist for painting a room" |
 
-Chrome on Android does not let websites use Gemini Nano yet, which is why the phone needs the small app.
+Steps 1 and 2 are instant and work offline. Step 3 sends only the topic to Wikipedia, and the app credits it. **Change this one** handles small changes without a model too: "make it blue", "call it Friday fun", "add nachos".
 
-**A small model cannot write good code, so it does not write any.** It picks one of 12 kinds (quiz, flashcards, picker, checklist, timer, counter, calculator, tap game, memory pairs, story, drawing pad, sound pad) and fills in a short JSON recipe. `lib/recipes.js` checks the recipe, repairs it where it can, and builds the page from tested code. Each kind holds its own instructions, which are sent only when that kind is chosen. To teach it something new, add a kind to `KINDS`.
+For step 4 the builder uses the first of these it finds: Gemini Nano in the Android app, Claude in the Claude copy, a writer you downloaded into the page, or Gemini Nano in Chrome on a computer. The in-page writer runs on [Transformers.js](https://github.com/huggingface/transformers.js) and the graphics chip, and nothing is downloaded until you press the button under **AI**:
+
+- **Qwen3 0.6B**, 580 MB, Apache 2.0. Writes lists only.
+- **LFM3 1.7B**, 1.1 GB, [LFM Open License](https://huggingface.co/onnx-community/LFM3-1.7B-ONNX), free below 10 million dollars of yearly revenue. Also writes stories. Not tested yet.
+
+Small models invent facts, so they are never asked for any. They also never write code: tested code in `lib/recipes.js` builds every app. The steps live in `lib/draft.js`, `lib/facts.js`, `lib/writer.js` and `lib/local.js`.
 
 ### The Android app (experimental)
 1. On GitHub open **Actions**, **Android app**, **Run workflow**.

@@ -5,6 +5,8 @@ self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(NAME) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'update') self.skipWaiting(); });
 self.addEventListener('fetch', e => {
+  // the library behind the optional in-page writer: kept once fetched, so the writer works offline too
+  if (e.request.method === 'GET' && /^https:\/\/cdn\.jsdelivr\.net\/npm\/(?:@huggingface|onnxruntime)/.test(e.request.url)) return e.respondWith(caches.open('page-writer').then(async c => { const hit = await c.match(e.request.url); if (hit) return hit; const r = await fetch(e.request); if (r.ok && r.type !== 'opaque') c.put(e.request.url, r.clone()); return r; }));
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true })).then(hit => hit || fetch(e.request)));
 });

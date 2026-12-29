@@ -23,8 +23,10 @@ const apps = JSON.parse(read('apps/apps.json')).map(a => {
   return { ...a, length: p.length, html };
 });
 const lib = (read('lib/pack.js') + '\n' + read('lib/qr.js') + '\n' + read('lib/pin.js').replace(/^import .*$/m, '') + '\n').replace(/^export /gm, '');
+// each library keeps its private names to itself, and hands over only what it exports
+const scoped = f => { const s = read(`lib/${f}.js`).replace(/^import .*$/gm, ''), names = [...s.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map(m => m[1]); return `const { ${names.join(', ')} } = (() => {\n${s.replace(/^export /gm, '')}\nreturn { ${names.join(', ')} };\n})();`; };
 const safe = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\u0021--');
-write('index.html', read('builder/builder.html').replace('/*__LIB__*/', () => safe(lib + (read('lib/recipes.js') + '\n' + read('lib/minds.js') + '\n' + flags).replace(/^export /gm, ''))).replace('/*__APPS__*/[]', () => JSON.stringify(apps, null, 1).replace(/</g, '\\u003c')));
+write('index.html', read('builder/builder.html').replace('/*__LIB__*/', () => safe(lib + ['recipes', 'facts', 'draft', 'writer', 'local', 'minds'].map(scoped).join('\n') + '\n' + flags)).replace('/*__APPS__*/[]', () => JSON.stringify(apps, null, 1).replace(/</g, '\\u003c')));
 write('unlock.html', read('builder/unlock.html').replace('/*__LIB__*/', () => safe(lib + '\n' + read('lib/lock.js').replace(/^export /gm, ''))));
 write('manifest.webmanifest', read('pwa/manifest.json'));
 const files = ['index.html', 'unlock.html', 'manifest.webmanifest', ...apps.map(a => `apps/${a.id}.html`), ...fs.readdirSync(new URL('icons', here)).sort().map(f => 'icons/' + f)];
