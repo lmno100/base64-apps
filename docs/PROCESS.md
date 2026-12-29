@@ -75,7 +75,7 @@ One static page. `build.mjs` places the libraries and every app inside it, so it
 - One manifest, four icons and one offline worker. No framework.
 - The worker's version is a hash of every file it keeps, so any change makes a new version and nobody has to remember to bump a number.
 - Updates wait for a press. A page that reloads itself could interrupt someone's work.
-- Built-in apps get a **Full page** button once hosted. That runs them on the real https address, where the test bench can reach the sensors.
+- Every app has a **Full page** button beside **Run**. On a hosted copy, and in the Android app, untouched built-in apps open on their own https address, where the camera and sensors work. Edited, saved and invented apps fill the screen inside their sandbox, so code from elsewhere never reaches the builder's storage. There, the camera needs a hosted copy.
 
 ## 9. The PIN lock
 
@@ -183,6 +183,23 @@ Candidates were run for real in a plain web page on two processor cores, before 
 - **Definitions, not chat.** WordNet has a line for every name, needs no model and cannot make things up. Odd entries were rewritten. Its Spanish was patchy, and some of it was wrong, so only the 80 handwritten names have Spanish.
 
 Tested: the models and the app's engine code for real on a processor with six photos. The whole app in Chromium with a simulated camera and stand-in models that read the pixels: tracking, mirroring, photos, album, a refused camera, a blocked download, and a graphics chip that fails. Not tested: real phones, real graphics chips, or the whole app and the real models together.
+
+## 18. It started strong and slowly lagged
+The first What's that? ran as fast as it could, for ever. Measured with stand-in models that answer at once:
+
+| Each second | Before | After, moving | After, still |
+|---|---|---|---|
+| Model runs | 58 | 7 | 0.6 |
+| New canvases | 116 | 0 | 0 |
+| Canvas memory set up again | 237 times | 0 | 0 |
+
+- **Rest is part of the loop.** `Pace` rests at least 0.6 times as long as each run took, and 2.2 times when runs get much slower than their best. A phone that is never allowed to cool slows itself down.
+- **Look at what changed.** A 24 by 18 thumbnail shows whether the picture moved. If not, nothing is found, cut or named again.
+- **Reuse everything.** One canvas and one block of numbers per job.
+- **One load, ever.** Pressing start six times used to load five workers. `Helper.start` now joins the load already running.
+- **The screen belongs to the camera.** One Menu button, two lines of words, and the rest behind More.
+
+The scavenger hunt came from the same request. It needs the finder only while someone is hunting, and nothing between finds, so it is the coolest of the two. The finder is asked about one thing, which lets a weaker match count if it holds for about a second.
 
 ## What was tested
 

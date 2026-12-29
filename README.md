@@ -8,7 +8,8 @@ Open `index.html` for the **builder**. It has an editor, a live preview, a size 
 |---|---|---|---|
 | Loose balloons, AR toys for children | 31,514 | no | `apps/balloons.html` |
 | Wren is typing, camera horror game | 75,774 | no | `src/wren/` |
-| What's that?, live object cut-outs | 58,514 | no | `apps/looker.html` |
+| What's that?, live object cut-outs | 62,498 | no | `apps/looker.html` |
+| Go find it, camera scavenger hunt | 19,994 | no | `apps/hunt.html` |
 | Falling blocks | 2,874 | [yes](dist/qr/blocks.svg) | `apps/blocks.html` |
 | Same-link pong, live for two | 3,974 | no | `apps/pong.html` |
 | Pong for one QR, live for two | 2,310 | [yes](dist/qr/pong-mini.svg) | `apps/pong-mini.html` |
@@ -162,7 +163,7 @@ Each shows the code behind what you just did. Both work in any browser, because 
 WebNN sits behind `chrome://flags/#web-machine-learning-neural-network` in Chrome, and the same name in Edge. Its public trials ended in 2026.
 
 ## What's that?
-`apps/looker.html`: point the camera at something and it is cut out of the picture, named and explained while you move. Tap a label to follow one thing. **Snip it** turns it into a sticker for an album you can save as a picture. It also works on a photo.
+`apps/looker.html`: point the camera at something and it is cut out of the picture, named and explained while you move. Tap a label to follow one thing, **More** for the Spanish name and Wikipedia, and **Menu** for the album, photos and settings. **Snip it** turns it into a sticker for an album you can save as a picture. It also works on a photo.
 
 | Job | Model | Size | Licence |
 |---|---|---|---|
@@ -173,6 +174,13 @@ WebNN sits behind `chrome://flags/#web-machine-learning-neural-network` in Chrom
 [Transformers.js](https://github.com/huggingface/transformers.js) runs them on the graphics chip through WebGPU, or on the main processor where that is missing. The camera picture never leaves the device. **Look it up** sends one word to Wikipedia. The definitions are inside the page: 80 written by hand with Spanish names, the rest from WordNet through `tools/names/make.py`.
 
 It needs an https page or localhost. A `data:` URL has no camera, and the preview inside a Claude artifact blocks the model download.
+
+## Go find it
+`apps/hunt.html`: a scavenger hunt on the same engine. Pick a room, and it names a household thing. Find it and show it to the camera. A find is worth 100 points, up to 100 more for speed and 25 more for each in a row. **Skip** swaps in something else and only ends the row. A game is 8 finds, and each one is cut out for the score page. It can read the names aloud, in English or Spanish.
+
+It uses the finder and the cutter, about 20 MB of models. Knives, phones and anything in the road are never asked for.
+
+Both apps share `lib/sight.js`, which the build copies into them.
 
 ## The switches these features need
 | Feature | Switch |

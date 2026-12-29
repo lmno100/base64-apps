@@ -107,3 +107,8 @@ test('the looker: names, families and definitions line up', () => {
   assert.equal(things.length, 1000); assert.ok(things.filter(t => t[0]).every(t => t.length === 2 && t[1].length < 140)); assert.equal(things[292][0], 'tiger'); assert.equal(things[504][0], 'coffee mug'); assert.equal(things[805][0], 'soccer ball');
   const finer = new Function('return ' + /const FINER = (\{[^}]+\})/.exec(s)[1])(); assert.ok(!finer[0], 'people get no finer name'); for (const k in finer) for (const n of finer[k].match(/\d+/g)) assert.ok(things[n][0], every[k][0] + ' ' + n);
 });
+
+test('both camera apps carry the current lib/sight.js, and the hunt asks for sensible things', () => {
+  const f = fs.readFileSync(new URL('../lib/sight.js', import.meta.url), 'utf8').trim(); for (const id of ['looker', 'hunt']) assert.ok(html(id).includes(f), id + ': run npm run build');
+  const s = html('hunt'), places = new Function('return ' + /const PLACES = (\{[^}]+\})/.exec(s)[1])(); for (const p in places) { assert.ok(places[p].length >= 10, p); assert.equal(new Set(places[p]).size, places[p].length, p); for (const k of places[p]) assert.ok(k > 0 && k < 80 && ![2, 3, 5, 7, 9, 43, 67].includes(k), p + ' ' + k); }
+});

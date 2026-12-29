@@ -1,10 +1,13 @@
 package app.urlapps
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -12,6 +15,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.JavaScriptReplyProxy
@@ -46,6 +50,22 @@ class MainActivity : ComponentActivity() {
     pickedFile = null
   }
 
+  private var asking: PermissionRequest? = null
+  private val askPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { settle() }
+
+  /** Passes on to the page whichever of the camera and microphone the person has allowed. */
+  private fun settle() {
+    val request = asking ?: return
+    asking = null
+    val allowed = request.resources.filter { r -> needs[r]?.let { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED } == true }
+    if (allowed.isEmpty()) request.deny() else request.grant(allowed.toTypedArray())
+  }
+
+  private val needs = mapOf(
+    PermissionRequest.RESOURCE_VIDEO_CAPTURE to Manifest.permission.CAMERA,
+    PermissionRequest.RESOURCE_AUDIO_CAPTURE to Manifest.permission.RECORD_AUDIO,
+  )
+
   private var saving: Pair<ByteArray, (String) -> Unit>? = null
   private val saveFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
     val (bytes, done) = saving ?: return@registerForActivityResult
@@ -76,7 +96,21 @@ class MainActivity : ComponentActivity() {
         return request.isForMainFrame
       }
     }
+    // Back leaves a full page first, and the app only from the builder.
+    onBackPressedDispatcher.addCallback(this) { if (web.canGoBack()) web.goBack() else finish() }
     web.webChromeClient = object : WebChromeClient() {
+      override fun onPermissionRequest(request: PermissionRequest) {
+        val wanted = request.resources.mapNotNull { needs[it] }
+        if (request.origin.toString().trimEnd('/') != home || wanted.isEmpty()) return request.deny()
+        asking?.deny()
+        asking = request
+        askPermission.launch(wanted.toTypedArray())
+      }
+
+      override fun onPermissionRequestCanceled(request: PermissionRequest) {
+        if (asking == request) asking = null
+      }
+
       override fun onShowFileChooser(view: WebView, done: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
         pickedFile?.onReceiveValue(null)
         pickedFile = done
