@@ -215,6 +215,45 @@ Two faults showed up only in the measurements. The browser's compressor raises t
 
 Not tested: real phones, Safari, and sharing to a real app.
 
+## 20. A library of every string
+The idea: count through base64 strings for ever and keep the ones that are images.
+
+- **The honest problem.** The first 8 bytes of a PNG alone are 1 in 18 quintillion. Counting would show nothing in a lifetime.
+- **The way round it.** Fix the part that every small bitmap shares and count through the rest. 54 header bytes make exactly 72 letters, with none left over. From there on, every string is an image.
+- **The new problem.** Almost all of those are static. So order is scored, and only orderly ones are shown. With 64 squares, mirror images are rare enough to be exciting and common enough to be found.
+- **No invented odds.** 137 billion random pictures were scored in C. The app's own readers were then checked against that table: 1 in 164,816 predicted and 1 in 156,250 seen at one score, 1 in 25,763 and 1 in 25,829 at another.
+- **Not repeating.** Each reader walks a shuffled order that can be inverted. 200,000 addresses were turned into pictures and back without an error.
+- **WebNN earns its place.** Likeness needs a network, and there are tens of thousands of candidates a second. Which creatures turn up by themselves and which need the wanted poster was set from counts over 4 billion strings, not by feel.
+- **Heat.** Phones start on one reader that rests half the time, and stop when the page is hidden.
+
+Speed: about 65 million strings a second for one half-resting reader on the test computer. Tested in Chromium, with WebNN on and off, with workers and without. Not tested: real phones, Safari, and WebNN on a real graphics chip or NPU.
+
+## 21. A room in a string
+The idea: camera frames as base64 images, broadcast to everybody on a locked `data:` channel, from nobody to thousands.
+
+**Two walls, and the ways round.** A `data:` page is not a secure page, so it never gets a camera. The string therefore watches, and points to the link for going on. And no device can receive a thousand cameras, so the room decides who is sent whole and who is part of a picture.
+
+**The brain came first.** `lib/room.js` knows nothing about cameras or networks, so thousands of copies can run on a pretend network with a pretend clock. That found what no test with two phones would have:
+
+- Somebody passing a speaker's pictures up marked them as seen, then dropped them when they came back down. Everyone below lost that speaker.
+- People who can only watch took the places near the top and blocked them.
+- After the keeper left, whole branches hung themselves from the bottom, and the tree grew twice as deep.
+- With too few places offered at the door, 3% of 5,000 people never got in.
+
+| 5,000 pretend people, all arriving within a minute | |
+|---|---|
+| Got in | 5,001 of 5,001 |
+| Steps from the keeper, at most | 9 |
+| Links on any one device, at most | 5 |
+| Received the video on stage | 100% for the middle person and for the unluckiest hundredth |
+| Busiest device | 85 pictures a second |
+| After the keeper vanished | a new one within 1 second, and one tree again within a minute |
+| After 30% vanished at once | 3,467 of 3,475 back within 40 seconds |
+
+**Then real wires.** Four browser sessions on one computer, with fake cameras, real WebRTC, a local copy of the meeting point and the real A-Frame: video and voice both ways, wrong PIN refused, the locked string opened as a `data:` page and showed the room, the owner removed someone, and the room healed 1.3 seconds after the keeper left.
+
+Not tested: real phones, real homes and routers, the public meeting point, a headset, and any real crowd. The numbers for thousands are from the simulation.
+
 ## What was tested
 
 - `npm test`: compression against Node's own zlib, every app packed and unpacked, QR limits, the relay

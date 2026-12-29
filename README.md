@@ -11,6 +11,8 @@ Open `index.html` for the **builder**. It has an editor, a live preview, a size 
 | What's that?, live object cut-outs | 62,498 | no | `apps/looker.html` |
 | Go find it, camera scavenger hunt | 19,994 | no | `apps/hunt.html` |
 | Scratch that, scratch a video like a record | 23,402 | no | `apps/scratch.html` |
+| The Endless Library, a hunt through all base64 strings | 43,930 | no | `apps/library.html` |
+| Locked Channel, live rooms of base64 video | 38,714 | no | `apps/channel.html` |
 | Falling blocks | 2,874 | [yes](dist/qr/blocks.svg) | `apps/blocks.html` |
 | Same-link pong, live for two | 3,974 | no | `apps/pong.html` |
 | Pong for one QR, live for two | 2,310 | [yes](dist/qr/pong-mini.svg) | `apps/pong-mini.html` |
@@ -187,6 +189,47 @@ Both apps share `lib/sight.js`, which the build copies into them.
 `apps/scratch.html`: record up to 15 seconds with either camera, or choose a video, then drag the picture to scratch it. What you hear is the clip's own sound, forwards and backwards at the speed of your hand, and the picture follows. **Hold to cut** silences the clip like a DJ's fader. **Beat** plays one of four built-in beats underneath. **Record** films the scratch for up to a minute, to save or share.
 
 Clips are kept in the browser with IndexedDB until you delete them. Nothing is uploaded, and it needs no downloads. On a computer: drag with the mouse, hold the arrow keys, Space to stop or play, C to cut.
+
+## The Endless Library
+`apps/library.html`: reads base64 strings one after another and hangs up the ones that are pictures. Pull the lever for a fresh room, scratch the tickets, and look for all 24 creatures in the field guide. Eight chapters of story open as you go.
+
+**Where the pictures come from.** The 54 header bytes of a small bitmap are exactly 72 base64 letters. Every 128-letter string that starts with them is a picture that browsers can open, whatever the other 56 letters say. One reader also walks through all 16-letter strings, with no starting point given, and finds a real picture about once in 268 million.
+
+**The odds are counted.** `tools/library/odds.c` scored 2^37 random pictures for order: mirrored, joined up, clear at the edge. A ticket shows how many strings you would read to find one as orderly.
+
+| Ticket | At least 1 in |
+|---|---|
+| Curious | 100 million |
+| Rare | 1 billion |
+| Treasure | 10 billion |
+| Jackpot | 100 billion |
+
+**Every picture has an address.** The walk is a one-to-one shuffle, so it repeats nothing and can be run backwards. Draw something and the app says which shelf it was on.
+
+**WebNN** runs the small network that says what a find looks like, 512 pictures at a time. Without it the same network runs in JavaScript and checks fewer. `tools/library/train.py` trains it from 48 hand-drawn icons.
+
+Search the gallery in plain words: `rare blue crab`, `perfect`, `wild today`. Strings that begin like other kinds of file are logged, and stay hidden until you ask for the cellar in the menu. **Save the library with my finds** writes one HTML file holding the app and the collection.
+
+## Locked Channel
+`apps/channel.html`: a live room that fits in a string. Cameras and voices travel as base64 text, from person to person over WebRTC, in a 3D room made with [A-Frame](https://aframe.io) 1.8.0. A channel comes in two forms, both locked with the same PIN:
+
+- **The link**, to this page with the channel locked behind the #. It can watch and go on camera.
+- **The string**, a `data:` URL of about 43,000 letters holding the app and the channel. It can only watch, because browsers never give a `data:` page a camera.
+
+**How it goes from nobody to thousands**
+
+| Part | What it does |
+|---|---|
+| Keeper | The first to arrive holds the room's public name. When they leave, the others race for it |
+| Tree | Everyone hangs from someone who came earlier, and sends to at most 4 others (2 on phones) |
+| Stage | Four people are sent in full. With more, hands go up in a queue, and the quietest gives way after 45 seconds |
+| Crowd | Everyone else is one shared picture, which stays the same size however many are in it |
+| Filter | Whoever is above you drops anything from a person who is not on stage. The owner's orders are signed, and everyone who passes messages on checks them |
+| Buffer | A slow line skips old pictures and keeps the voice. Everything is shown 0.24 s late, so uneven arrivals come out even |
+
+**Rehearse** fills the room with up to 1,000 pretend people on your own device.
+
+**Know before you use it.** People see the internet address of those they connect to directly. Anyone in the room could record it. Removing someone removes that visit: to keep them out for good, make a new channel. People find each other through the free PeerJS meeting point, which learns that a device joined something but not what, and which may not like thousands arriving at once.
 
 ## The switches these features need
 | Feature | Switch |

@@ -33,6 +33,10 @@ SOFTWARE.
 
 Used in `apps/looker.html`, shortened, with some rewritten. Copyright 2006 by Princeton University. The full licence is in `tools/names/WORDNET-LICENSE`. `tools/names/labels.json` is the ImageNet class list from https://github.com/raghakot/keras-vis (MIT).
 
+## A-Frame 1.8.0
+
+Loaded by `apps/channel.html` from aframe.io, or jsDelivr when that fails. MIT, © A-Frame authors. Not copied into this repo.
+
 ## Services the apps can contact
 
 These are not bundled. The apps reach them from the player's browser.
