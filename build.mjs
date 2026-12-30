@@ -14,12 +14,14 @@ fs.rmSync(new URL('dist', here), { recursive: true, force: true }); fs.mkdirSync
 // Wren is written as separate modules in src/wren and joined into one page here
 const part = f => read(`src/wren/${f}.js`).replace(/^export /gm, '').replace(/<\/script/gi, '<\\/script');
 write('apps/wren.html', read('src/wren/page.html').replace('/*__MODULES__*/', () => ['fx', 'sound', 'sensors', 'trials', 'script'].map(part).join('\n')));
+const noise = read('lib/noise.js').trim();
+const deck = read('lib/deck.js').trim();
 const room = read('lib/room.js').trim(), guard = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\u0021--');
 const pinLock = guard(`const { lockWithPin, pinCore } = (() => {\n${(read('lib/pack.js') + '\n' + read('lib/pin.js').replace(/^import .*$/m, '')).replace(/^export /gm, '').trim()}\nreturn { lockWithPin, pinCore };\n})();`);
 const sight = read('lib/sight.js').trim(); // the camera and object finder, copied the same way
 const flags = read('lib/flags.js').trim(); // the switch panel, copied between the marker lines of the apps that use it
 const apps = JSON.parse(read('apps/apps.json')).map(a => {
-  const was = read(`apps/${a.id}.html`), html = was.replace(/\/\/ flags:start[\s\S]*?\/\/ flags:end/, () => `// flags:start\n${flags}\n// flags:end`).replace(/\/\/ sight:start[\s\S]*?\/\/ sight:end/, () => `// sight:start\n${sight}\n// sight:end`).replace(/\/\/ room:start[\s\S]*?\/\/ room:end/, () => `// room:start\n${room}\n// room:end`).replace(/\/\/ lock:start[\s\S]*?\/\/ lock:end/, () => `// lock:start\n${pinLock}\n// lock:end`); if (html !== was) write(`apps/${a.id}.html`, html);
+  const was = read(`apps/${a.id}.html`), html = was.replace(/\/\/ flags:start[\s\S]*?\/\/ flags:end/, () => `// flags:start\n${flags}\n// flags:end`).replace(/\/\/ sight:start[\s\S]*?\/\/ sight:end/, () => `// sight:start\n${sight}\n// sight:end`).replace(/\/\/ room:start[\s\S]*?\/\/ room:end/, () => `// room:start\n${room}\n// room:end`).replace(/\/\/ noise:start[\s\S]*?\/\/ noise:end/, () => `// noise:start\n${noise}\n// noise:end`).replace(/\/\/ deck:start[\s\S]*?\/\/ deck:end/, () => `// deck:start\n${deck}\n// deck:end`).replace(/\/\/ lock:start[\s\S]*?\/\/ lock:end/, () => `// lock:start\n${pinLock}\n// lock:end`); if (html !== was) write(`apps/${a.id}.html`, html);
   const p = pack(html.replace('__GATE__', ''));
   write(`dist/${a.id}.url.txt`, p.url); if (p.fitsQR) write(`dist/qr/${a.id}.svg`, qrSVG(p.url));
   console.log(a.id.padEnd(16), String(p.source).padStart(6), 'bytes in', String(p.length).padStart(6), 'characters out', p.fitsQR ? ' fits a QR' : '');

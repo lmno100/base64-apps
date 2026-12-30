@@ -6,13 +6,14 @@ Open `index.html` for the **builder**. It has an editor, a live preview, a size 
 
 | App | URL length | One QR code? | Source |
 |---|---|---|---|
-| Loose balloons, AR toys for children | 31,514 | no | `apps/balloons.html` |
-| Wren is typing, camera horror game | 75,774 | no | `src/wren/` |
+| Loose balloons, AR toys for children | 32,774 | no | `apps/balloons.html` |
+| Wren is typing, camera horror game | 76,386 | no | `src/wren/` |
 | What's that?, live object cut-outs | 62,498 | no | `apps/looker.html` |
 | Go find it, camera scavenger hunt | 19,994 | no | `apps/hunt.html` |
-| Scratch that, scratch a video like a record | 23,402 | no | `apps/scratch.html` |
-| The Endless Library, a hunt through all base64 strings | 43,930 | no | `apps/library.html` |
-| Locked Channel, live rooms of base64 video | 38,714 | no | `apps/channel.html` |
+| Scratch that, scratch a video like a record | 23,798 | no | `apps/scratch.html` |
+| Super G, soundboard, video board and drum machine | 35,546 | no | `apps/superg.html` |
+| The Endless Library, a hunt through all base64 strings | 45,662 | no | `apps/library.html` |
+| Locked Channel, live rooms of base64 video | 39,514 | no | `apps/channel.html` |
 | Falling blocks | 2,874 | [yes](dist/qr/blocks.svg) | `apps/blocks.html` |
 | Same-link pong, live for two | 3,974 | no | `apps/pong.html` |
 | Pong for one QR, live for two | 2,310 | [yes](dist/qr/pong-mini.svg) | `apps/pong-mini.html` |
@@ -190,6 +191,17 @@ Both apps share `lib/sight.js`, which the build copies into them.
 
 Clips are kept in the browser with IndexedDB until you delete them. Nothing is uploaded, and it needs no downloads. On a computer: drag with the mouse, hold the arrow keys, Space to stop or play, C to cut.
 
+## Super G
+`apps/superg.html`: a soundboard, a video board and a drum machine. Farts, purge siren, air horn, fahh, bruh, boom and 18 more sounds, plus six short cartoons. Nothing is a recording: every sound and picture is made in code when you tap it.
+
+- **Tweak** any button: pitch in notes with the result in hertz, length without changing pitch, tape speed that changes both, a hertz window, start and end, crunch, echo, wobble and backwards. A button can play once, loop, or play while held. Videos also get eight picture filters. **Surprise me** picks for you.
+- **New button** records up to 8 seconds of sound or video, or opens a file. **Save as a new button** copies any button with its changes. Your own are kept in the browser with IndexedDB.
+- **Beat** is a 16-step drum machine: eight tracks, four patterns, swing, and any button as an instrument, videos included. **Catch my taps** writes what you tap into the pattern.
+- **Drag the screen** to scratch whatever you played last, with the needle from Scratch that.
+- **Record** films the screen and the sound for up to three minutes.
+
+On a computer the pads are on 1 2 3 4, Q W E R, A S D F and Z X C V, and Space starts the beat.
+
 ## The Endless Library
 `apps/library.html`: reads base64 strings one after another and hangs up the ones that are pictures. Pull the lever for a fresh room, scratch the tickets, and look for all 24 creatures in the field guide. Eight chapters of story open as you go.
 
@@ -230,6 +242,13 @@ Search the gallery in plain words: `rare blue crab`, `perfect`, `wild today`. St
 **Rehearse** fills the room with up to 1,000 pretend people on your own device.
 
 **Know before you use it.** People see the internet address of those they connect to directly. Anyone in the room could record it. Removing someone removes that visit: to keep them out for good, make a new channel. People find each other through the free PeerJS meeting point, which learns that a device joined something but not what, and which may not like thousands arriving at once.
+
+## Apps that work the graphics chip
+| App | What it does | Where to turn it down |
+|---|---|---|
+| The Endless Library | sends small jobs to WebNN from the moment it opens | Menu: **Who looks for likenesses** (off, saving power, full speed, main processor, plain JavaScript), **How often**, and **Race the chips** |
+| Scratch that | redraws the turntable | Menu: **Go easy on the graphics chip** |
+| Locked Channel | draws the 3D room | Menu: **3D picture** (low, medium, high) |
 
 ## The switches these features need
 | Feature | Switch |

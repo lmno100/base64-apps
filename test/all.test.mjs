@@ -141,3 +141,10 @@ test('the room: 200 pretend people get in, see the stage, and find a new keeper'
 test('voice survives being squeezed to 4 bits', () => {
   const s = html('channel'), a = s.indexOf('const STEP = '), b = s.indexOf('\n\n', a), { squeeze, unsqueeze } = new Function('const clamp = (v, a, b) => Math.min(b, Math.max(a, v));' + s.slice(a, b) + ';return { squeeze, unsqueeze }')(); let sig = 0, err = 0; for (let k = 0; k < 20; k++) { const x = Float32Array.from({ length: 640 }, (_, i) => .4 * Math.sin((k * 640 + i) * .09) + .2 * Math.sin((k * 640 + i) * .31)), y = unsqueeze(squeeze(x)); assert.equal(y.length, 640); if (k > 1) x.forEach((v, i) => { sig += v * v; err += (v - y[i]) ** 2; }); } assert.ok(10 * Math.log10(sig / err) > 20, String(10 * Math.log10(sig / err)));
 });
+
+test('Super G: every sound is clean, pitch and length are separate, and every groove uses real buttons', () => {
+  const src = fs.readFileSync(new URL('../lib/noise.js', import.meta.url), 'utf8').trim(), s = html('superg'); assert.ok(s.includes(src), 'run npm run build'); const { NOISES, level, warp, toneOf } = new Function(src + ';return { NOISES, level, warp, toneOf }')(), SR = 44100;
+  for (const k in NOISES) { const x = level(NOISES[k](SR)); let e = 0; for (const v of x) { assert.ok(Math.abs(v) <= 1, k); e += v * v; } assert.ok(Math.sqrt(e / x.length) > .05, k + ' is audible'); assert.ok(x.length < SR * 9, k); }
+  const tone = Float32Array.from({ length: SR }, (_, i) => .6 * Math.sin(2 * Math.PI * 220 * i / SR)); for (const [m, hz, sec] of [[{ pitch: 12 }, 440, 1], [{ pitch: -7 }, 146.8, 1], [{ length: 2 }, 220, 2], [{ length: .5, pitch: 5 }, 293.7, .5], [{ speed: 2 }, 440, .5]]) { const y = warp(tone, SR, m); assert.ok(Math.abs(toneOf(y, SR) / hz - 1) < .01, JSON.stringify(m)); assert.ok(Math.abs(y.length / SR - sec) < .01, JSON.stringify(m)); }
+  const ids = new Set([...s.matchAll(/\bA\('(\w+)'/g)].map(m => m[1]).concat([...s.matchAll(/\bV\('(\w+)'/g)].map(m => 'v_' + m[1]))); assert.equal(ids.size, 30); for (const [, id, steps] of s.matchAll(/\['(\w+)', '([xX.]+)'\]/g)) { assert.ok(ids.has(id), id); assert.equal(steps.length, 16, id); }
+});

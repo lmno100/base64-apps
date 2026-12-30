@@ -254,6 +254,27 @@ The idea: camera frames as base64 images, broadcast to everybody on a locked `da
 
 Not tested: real phones, real homes and routers, the public meeting point, a headset, and any real crowd. The numbers for thousands are from the simulation.
 
+## 22. What was hammering the graphics chip
+A phone or laptop ran hot soon after opening one of the new apps. Every app was opened in turn with counters on its drawing, WebGL and WebNN calls.
+
+| App | Before | After |
+|---|---|---|
+| The Endless Library | 26 WebNN jobs a second from the first moment, without end | 4 a second, only full batches, asking for the low-power chip |
+| Scratch that | redrew the opening record at full screen speed for ever, 133 million pixels a second; 24,180 drawing calls a second on the deck | 45 million, stopping after 9 seconds; 240 calls a second |
+| Locked Channel | drew the 3D room as fast as the screen allows | 30 pictures a second, adjustable |
+
+The counts come from a test browser without a real graphics chip, so they show the work asked for, not the heat. The Library is the only app that used WebNN at startup. Its jobs were tiny and constant, which is the worst pattern: the chip never gets to sleep. On this processor, plain full speed was no faster than the saving mode, so **Race the chips** lets each device answer for itself.
+
+## 23. Super G
+- **Sounds without samples.** `lib/noise.js` builds each one: a flapping valve with uneven timing for the farts, a pulse through three throat resonances for fahh and bruh, five detuned saws with a falling start for the air horn.
+- **A meter found what ears had to guess.** The first farts carried a large constant offset, which eats loudness and clicks. The resonators were far too strong at low notes. Both showed in the numbers.
+- **Length and pitch are separate.** The wave is cut into 42 ms pieces that overlap, and each is slid up to 9 ms to line up with the one before. Checked with a tone: pitch within 0.3%, length exact.
+- **The beat is booked ahead** on the sound clock by 140 ms. With the page frozen on purpose for 90 ms, every hit still landed within 0.1 ms of its place.
+- **Pictures as functions of time.** The cartoons can be drawn for any moment, so reversing, stretching and scratching cost nothing extra.
+- **Quiet when idle.** No drawing at all when nothing plays.
+
+Nobody has listened to these sounds yet: they were checked by measurement and by pictures of their spectrum. Not tested: real phones, Safari, real microphones and sharing to a real app.
+
 ## What was tested
 
 - `npm test`: compression against Node's own zlib, every app packed and unpacked, QR limits, the relay
