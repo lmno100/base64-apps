@@ -309,6 +309,20 @@ Tested in Chromium: the story to its end, a phone hearing its own song, a spell 
 
 Not tested: two real phones, real rooms and distances, the torch, NFC tags, a real radio, iPhones, and a hotspot with no internet. **Try it with your own phones before you rely on it.**
 
+## 25. Squawk: getting someone in quickly
+- **Nobody has to answer.** A normal WebRTC meeting is offer, answer, back again: two scans in a fixed order. Here both sides call themselves the caller. Each shows one code and reads the other's once, in any order. The browsers settle who leads, and which code sorts first settles who starts the encryption. That made Face to face possible: both phones show and look at the same moment.
+- **iPhones cannot read codes in a web page**, so `lib/qrread.js` does it: about 20 ms for a picture. It read every test picture that was turned, soft, noisy, dim or mirrored, and began to fail only on dense codes at a steep angle.
+- **A guest app in one code.** `lib/pocket.js` is a complete text client of about 3,100 letters. As a `data:` link it is about 2,900, just inside the 2,953 limit of a QR code. A page opened that way may not use the microphone, but it may make sound, so it sings its code and the host listens. A code that dense is hard to scan, so it can also be shared as text.
+- **Voice is data, not a call.** 16,000 samples a second, one byte each. It plays at once, needs no second handshake, sounds the same in every browser, and is already a recording when the button is let go. Whisper reads the same samples.
+- **The flipbook never waits for a lost page.** After the first round, pages are mixtures of several pages, so any new one helps.
+- **The Wi-Fi room** needs no list of networks: the outside address is hashed into a name, and the first to arrive takes that name and passes messages on. When they leave, somebody else takes it. Phones on a mobile network can share an address with strangers far away, so a person who was not reached over the local network is marked "Maybe not in this room".
+- **Some Wi-Fi keeps its guests apart.** Then nothing local works, and the app says so and suggests a hotspot.
+- **Newer Chrome asks before a page may reach the local network.** The app tells people to allow it.
+
+Tested in Chromium with a pretend meeting point: a link joined 1.9 seconds after opening, face to face in 0.3 seconds once both saw a code, by sound in 41 seconds, four people introduced to each other, live voice, a video message, the guest app from its `data:` link, a voice by flipbook in 2.7 seconds, and the Wi-Fi game to the end, also when the host left.
+
+Not tested: real phones, the real meeting point, real rooms, the sonar, NFC, AirDrop and Quick Share, and Whisper itself (a stand-in was used, because this workspace cannot reach the model).
+
 ## What was tested
 
 - `npm test`: compression against Node's own zlib, every app packed and unpacked, QR limits, the relay

@@ -11,6 +11,7 @@ Open `index.html` for the **builder**. It has an editor, a live preview, a size 
 | What's that?, live object cut-outs | 62,498 | no | `apps/looker.html` |
 | Go find it, camera scavenger hunt | 19,994 | no | `apps/hunt.html` |
 | Scratch that, scratch a video like a record | 23,798 | no | `apps/scratch.html` |
+| Squawk, walkie-talkie and free Wi-Fi friends | 64,722 | no | `apps/squawk.html` |
 | Cantrip, off-grid messages and a spell maker | 60,366 | no | `apps/cantrip.html` |
 | Super G, soundboard, video board and drum machine | 40,170 | no | `apps/superg.html` |
 | The Endless Library, a hunt through all base64 strings | 45,662 | no | `apps/library.html` |
@@ -191,6 +192,29 @@ Both apps share `lib/sight.js`, which the build copies into them.
 `apps/scratch.html`: record up to 15 seconds with either camera, or choose a video, then drag the picture to scratch it. What you hear is the clip's own sound, forwards and backwards at the speed of your hand, and the picture follows. **Hold to cut** silences the clip like a DJ's fader. **Beat** plays one of four built-in beats underneath. **Record** films the scratch for up to a minute, to save or share.
 
 Clips are kept in the browser with IndexedDB until you delete them. Nothing is uploaded, and it needs no downloads. On a computer: drag with the mouse, hold the arrow keys, Space to stop or play, C to cut.
+
+## Squawk
+`apps/squawk.html`: a walkie-talkie for people near you. Hold to talk, one-tap messages you can edit, voice and video messages. Everything goes straight from phone to phone, encrypted. Up to about six people on one channel is a sensible limit, because everyone is joined to everyone.
+
+**Adding someone.** The quickest way comes first, and each one is a tap away.
+
+| Way | What they need | What happens |
+|---|---|---|
+| They scan me | a camera and internet | One scan with the normal camera app. The link opens Squawk and joins by itself. A whole table can use one code. Six letters do the same if typed |
+| Face to face | Squawk open, same Wi-Fi or hotspot | Hold the two screens facing each other. Each reads the other's code. No internet |
+| By sound | the same | The phones sing their codes to each other, in under a minute |
+| Tap a tag | a phone that reads NFC, and internet | Write your link on a sticker once, from Chrome on Android |
+| No app, no internet | any browser, your hotspot | The guest app itself is inside one code or one shared text. It joins by singing. Text only |
+
+Once two people are joined, whoever is in the middle introduces newcomers to the rest.
+
+**Free Wi-Fi friends.** Everybody on one Wi-Fi shows the internet the same address. A fingerprint of that address makes the same room for all of them, with nothing to set up. Pick what is odd about you, let it find who shares the rarest oddity, then find them in the real room: the same sign on both phones, a sonar that gets warmer, and a picture check at the end. Then you are on each other's radio. Strangers only ever see a creature, a list of oddities and ready-made lines.
+
+**No Wi-Fi.** Words as sound, a real voice or tiny video as a flipbook of QR codes, or AirDrop and Quick Share through the phone's own sharing.
+
+**Whisper** writes captions under voice messages, on the phone, or turns speech into words to send by sound. It is off until you turn it on: one download of about 40 MB.
+
+What uses the internet: opening the app the first time, the first second of a link, a tag or the Wi-Fi room (PeerJS's free meeting point, and a public server that tells the phone its own outside address), and the Whisper download. Messages, voice and video never pass through a server.
 
 ## Cantrip
 `apps/cantrip.html`: how to talk when there is no internet, no tower and no service, taught as a choose-your-own-adventure. Everything cast in the story is real: your own light, sound, camera and radio.
