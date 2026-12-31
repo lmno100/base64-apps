@@ -11,7 +11,7 @@ Open `index.html` for the **builder**. It has an editor, a live preview, a size 
 | What's that?, live object cut-outs | 62,498 | no | `apps/looker.html` |
 | Go find it, camera scavenger hunt | 19,994 | no | `apps/hunt.html` |
 | Scratch that, scratch a video like a record | 23,798 | no | `apps/scratch.html` |
-| Super G, soundboard, video board and drum machine | 35,546 | no | `apps/superg.html` |
+| Super G, soundboard, video board and drum machine | 40,170 | no | `apps/superg.html` |
 | The Endless Library, a hunt through all base64 strings | 45,662 | no | `apps/library.html` |
 | Locked Channel, live rooms of base64 video | 39,514 | no | `apps/channel.html` |
 | Falling blocks | 2,874 | [yes](dist/qr/blocks.svg) | `apps/blocks.html` |
@@ -198,7 +198,8 @@ Clips are kept in the browser with IndexedDB until you delete them. Nothing is u
 - **New button** records up to 8 seconds of sound or video, or opens a file. **Save as a new button** copies any button with its changes. Your own are kept in the browser with IndexedDB.
 - **Beat** is a 16-step drum machine: eight tracks, four patterns, swing, and any button as an instrument, videos included. **Catch my taps** writes what you tap into the pattern.
 - **Drag the screen** to scratch whatever you played last, with the needle from Scratch that.
-- **Record** films the screen and the sound for up to three minutes.
+- **Studio** puts your camera and voice on air beside the board: stacked, side by side or in a corner. **Swap** trades places, and you can swap, mute or change layout in the middle of a recording. Pads, beat and scratching keep working. The eight picture filters work on you too, and Zoom punch jumps with every hit. Your voice goes into the recording and never to the speaker.
+- **Record** films the screen and the sound for up to three minutes. Stacked makes a tall 720 by 1280 video, side by side 1280 by 640, corner 720 by 720.
 
 On a computer the pads are on 1 2 3 4, Q W E R, A S D F and Z X C V, and Space starts the beat.
 

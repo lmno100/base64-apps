@@ -273,6 +273,14 @@ The counts come from a test browser without a real graphics chip, so they show t
 - **Pictures as functions of time.** The cartoons can be drawn for any moment, so reversing, stretching and scratching cost nothing extra.
 - **Quiet when idle.** No drawing at all when nothing plays.
 
+**The studio came next.** The board now draws on its own hidden square. A last step puts that square and the camera together on the screen, and the screen is what gets recorded, so you see exactly what you will get.
+
+- **A recording keeps its shape.** Changing the size of a canvas in the middle of a recording can break the file, so a new layout is fitted inside the shape the recording began with.
+- **The voice never reaches the speaker**, or it would howl. It joins the board's sound only on the way to the recording, and a soft curve rounds off the moments when both are loud.
+- **One camera, one user.** Recording a new button borrows the camera from the studio and gives it back.
+
+Tested with a simulated camera and microphone: voice alone was in the file, muted was fully silent, the film followed a scratch while the camera kept moving, and turning the studio off released the camera and stopped all drawing.
+
 Nobody has listened to these sounds yet: they were checked by measurement and by pictures of their spectrum. Not tested: real phones, Safari, real microphones and sharing to a real app.
 
 ## What was tested
