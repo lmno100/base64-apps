@@ -11,6 +11,7 @@ Open `index.html` for the **builder**. It has an editor, a live preview, a size 
 | What's that?, live object cut-outs | 62,498 | no | `apps/looker.html` |
 | Go find it, camera scavenger hunt | 19,994 | no | `apps/hunt.html` |
 | Scratch that, scratch a video like a record | 23,798 | no | `apps/scratch.html` |
+| Cantrip, off-grid messages and a spell maker | 60,366 | no | `apps/cantrip.html` |
 | Super G, soundboard, video board and drum machine | 40,170 | no | `apps/superg.html` |
 | The Endless Library, a hunt through all base64 strings | 45,662 | no | `apps/library.html` |
 | Locked Channel, live rooms of base64 video | 39,514 | no | `apps/channel.html` |
@@ -190,6 +191,28 @@ Both apps share `lib/sight.js`, which the build copies into them.
 `apps/scratch.html`: record up to 15 seconds with either camera, or choose a video, then drag the picture to scratch it. What you hear is the clip's own sound, forwards and backwards at the speed of your hand, and the picture follows. **Hold to cut** silences the clip like a DJ's fader. **Beat** plays one of four built-in beats underneath. **Record** films the scratch for up to a minute, to save or share.
 
 Clips are kept in the browser with IndexedDB until you delete them. Nothing is uploaded, and it needs no downloads. On a computer: drag with the mouse, hold the arrow keys, Space to stop or play, C to cut.
+
+## Cantrip
+`apps/cantrip.html`: how to talk when there is no internet, no tower and no service, taught as a choose-your-own-adventure. Everything cast in the story is real: your own light, sound, camera and radio.
+
+| What lies between you | How | Needs |
+|---|---|---|
+| Same room | **Sound**: two notes make one letter, spare letters repair damage. About 8 letters a second | a microphone on the hearing side |
+| Same Wi-Fi or hotspot | **The wire**: text and voice, browser to browser. The introduction is about 100 letters, carried by copy, code or sound | both on one local network. No internet, no server |
+| In sight, out of reach | **Light**: Morse from the screen or torch, read by the other phone's camera | a camera on the reading side |
+| They pass by later | **Marks**: a QR code or an NFC tag | any camera, or Chrome on Android for tags |
+| Kilometres | **Radio**: text lines to a small radio on USB or Bluetooth | Chrome or Edge, and a radio |
+
+A secret word can lock sound, marks and radio messages (AES-GCM). The wire is always encrypted. Light is always open.
+
+- **SOS** is always one tap away: the call button, your position, an SOS light, a whistle, a card for helpers and a text with your position. It contacts nobody by itself.
+- **Make** mixes 35 ingredients into a spell of your own: something that starts it, things that change the message, ways to send it. Say what you want in plain words or pick them. The page weaves the code and shows it, coloured by ingredient. **Evolve** offers three children one step away, and you choose which one lives.
+- **Give it away**: a recipe is about 40 letters, so it can be taught to another phone by sound. Or save the spell as one HTML file, or as a link that holds the whole app. Passwords never travel in a recipe, and code written by a stranger arrives switched off.
+- **Book** checks 32 browser powers on your device, with a link to MDN for each.
+
+Before you need it: open it once on every phone, add it to the home screen, and fill in the SOS card.
+
+`lib/ether.js` holds the ways to carry a message, `lib/kit.js` what a spell can do with the device, `lib/spells.js` the ingredients and the loom.
 
 ## Super G
 `apps/superg.html`: a soundboard, a video board and a drum machine. Farts, purge siren, air horn, fahh, bruh, boom and 18 more sounds, plus six short cartoons. Nothing is a recording: every sound and picture is made in code when you tap it.

@@ -283,6 +283,32 @@ Tested with a simulated camera and microphone: voice alone was in the file, mute
 
 Nobody has listened to these sounds yet: they were checked by measurement and by pictures of their spectrum. Not tested: real phones, Safari, real microphones and sharing to a real app.
 
+## 24. Cantrip: talking with nothing in between
+The question: with only a phone and a browser, what can two people still say to each other when every service is gone? MDN's list of about 150 Web APIs was read with that question in mind.
+
+- **The carriers came first**, as plain functions that can be tested without a browser. The song was sent through simulated rooms before any button existed.
+
+| The song, 41 letters | Understood |
+|---|---|
+| Clean, or recorded at a different sample rate | 60 of 60 |
+| Noise 9 dB louder than the song | 20 of 20 |
+| Noise 12 dB louder | 0 of 20 |
+| A room that rings for 0.4 s, echo as loud as the song | 6 of 6 |
+| A room that rings for 0.8 s, echo 3 dB louder | 3 of 6 |
+| A minute of pure noise | no false messages |
+
+- **A room keeps ringing.** Taking away a third of the note before is what made echo bearable.
+- **Light is read by the shape of its noise.** The first reader turned the camera's own flicker into letters. Now a change counts only when it is far larger than the usual jump between two pictures.
+- **A handshake that fits in a mouth.** A WebRTC introduction is over 500 letters. Only the name, the secret, the fingerprint and the local address matter, and those pack into about 100. The rest is rebuilt on the other side.
+- **Voice comes later.** The first handshake opens only a text channel. Voice is agreed over that channel, so nothing more has to be carried by hand.
+- **A chain must not echo.** Every message is remembered for a minute, and never repeated twice.
+- **One source for app and spell.** The weaver prints the very functions the app is running, and takes only those a spell mentions. A spell that shows and lists what you type is 3.5 kB, and its link fits one QR code.
+- **Morse has no small letters**, so a locked message dies in it. The app says so when somebody mixes the two.
+
+Tested in Chromium: the story to its end, a phone hearing its own song, a spell that heard a recorded song and repeated it once, a camera reading Morse, two browsers joined with text and voice both ways, spells run from a file and from a `data:` link.
+
+Not tested: two real phones, real rooms and distances, the torch, NFC tags, a real radio, iPhones, and a hotspot with no internet. **Try it with your own phones before you rely on it.**
+
 ## What was tested
 
 - `npm test`: compression against Node's own zlib, every app packed and unpacked, QR limits, the relay
